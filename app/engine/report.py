@@ -1,0 +1,292 @@
+from app.engine.paipan import paipan, paipan_simple, get_shishen, ELEM_RELATIONS, STEM_ELEM
+from app.knowledge.base import (
+    DAYMASTER_DESC, MONTH_BRANCH_DESC,
+    KU_DESC, MA_DESC, HUA_DESC,
+    SHISHEN_DESC, LIUNIAN_BASE_SCORE,
+    LOVE_LABEL_FOR_ME, LOVE_LABEL_FOR_HIM,
+    FRIEND_LABEL_FOR_ME, FAMILY_LABEL_FOR_ME,
+    LIUHE_DESC, LIUCHONG_DESC, LIUHAI_DESC,
+    SANHE_JU_DESC, ZIXING_DESC,
+    PILLAR_COMBOS, calc_star_rating
+)
+
+# 柱位順序
+PILLAR_ORDER = ['年支', '月支', '日支', '時支']
+PILLAR_BRANCH_KEY = {
+    '年支': '年柱', '月支': '月柱', '日支': '日柱', '時支': '時柱'
+}
+
+def generate_report(year, month, day, shichen, gender, name=''):
+    """生成完整命盤報告"""
+    data = paipan(year, month, day, shichen, gender, name)
+
+    report = {
+        'basic': _basic_info(data),
+        'summary': _summary(data),
+        'personality': _personality(data),
+        'elements': _elements(data),
+        'ku_ma_hua': _ku_ma_hua(data),
+        'shishen': _shishen(data),
+        'branch_relations': _branch_relations(data),
+        'special_combos': data['特殊組合'],
+        'health': _health(data),
+        'raw': data,
+    }
+    return report
+
+def _basic_info(data):
+    return {
+        'name': data['name'],
+        'gender': data['gender'],
+        'birthday': data['birthday'],
+        'shichen': data['shichen'],
+        'day_stem': data['日主'],
+        'strong_weak': data['身強身弱'],
+        'pillars': data['四柱'],
+    }
+
+def _summary(data):
+    """綜合總覽"""
+    dm = data['日主']
+    dm_info = DAYMASTER_DESC.get(dm, {})
+    mb = data['四柱']['月柱']['地支']
+    mb_info = MONTH_BRANCH_DESC.get(mb, {})
+    sw = data['身強身弱']
+    kmh = data['庫馬花']
+
+    text = (
+        f"你的核心能量來自「{dm}」日主，{dm_info.get('desc', '')} "
+        f"內在個性則像「{mb_info.get('symbol', '')}」，{mb_info.get('desc', '')} "
+        f"在行動力上，你有{kmh['馬']}個馬，{MA_DESC.get(kmh['馬'], '')}；"
+        f"人際緣分上，你有{kmh['花']}個花，{HUA_DESC.get(kmh['花'], '')}；"
+        f"理財能力上，你有{kmh['庫']}個庫，{KU_DESC.get(kmh['庫'], '')}。"
+        f"整體能量狀態為「{sw}」。"
+    )
+    return text
+
+def _personality(data):
+    """性格分析"""
+    dm = data['日主']
+    mb = data['四柱']['月柱']['地支']
+    dm_info = DAYMASTER_DESC.get(dm, {})
+    mb_info = MONTH_BRANCH_DESC.get(mb, {})
+    sw = data['身強身弱']
+
+    return {
+        'outer': {
+            'title': f"{dm_info.get('symbol', '')}型人格（外在）",
+            'traits': dm_info.get('traits', ''),
+            'strength': dm_info.get('strength', ''),
+            'challenge': dm_info.get('challenge', ''),
+            'advice': dm_info.get('advice', ''),
+            'desc': dm_info.get('desc', ''),
+        },
+        'inner': {
+            'title': f"{mb_info.get('symbol', '')}型人格（內在）",
+            'traits': mb_info.get('traits', ''),
+            'strength': mb_info.get('strength', ''),
+            'challenge': mb_info.get('challenge', ''),
+            'desc': mb_info.get('desc', ''),
+        },
+        'strong_weak': sw,
+        'strong_weak_note': '你的能量場較強，做事有氣場，但要注意不要讓貴人溜走' if sw == '身強' else '你的能量場較柔，更容易得到貴人幫助，善用這個優勢',
+    }
+
+def _elements(data):
+    """五行分析"""
+    wuxing = data['五行']
+    count = wuxing['count']
+    pct = wuxing['percent']
+
+    strongest = max(count, key=count.get)
+    weakest = min(count, key=count.get)
+
+    notes = []
+    for elem, cnt in count.items():
+        total = sum(count.values())
+        p = cnt / total * 100
+        if p >= 35:
+            notes.append(f"{elem}行偏強（{pct[elem]}%），能量過旺需要平衡")
+        elif p <= 10:
+            notes.append(f"{elem}行偏弱（{pct[elem]}%），這個面向的能量需要補強")
+
+    return {
+        'count': count,
+        'percent': pct,
+        'strongest': strongest,
+        'weakest': weakest,
+        'notes': notes,
+    }
+
+def _ku_ma_hua(data):
+    """庫馬花分析"""
+    kmh = data['庫馬花']
+    return {
+        '馬': {'count': kmh['馬'], 'desc': MA_DESC.get(kmh['馬'], '')},
+        '花': {'count': kmh['花'], 'desc': HUA_DESC.get(kmh['花'], '')},
+        '庫': {'count': kmh['庫'], 'desc': KU_DESC.get(kmh['庫'], '')},
+    }
+
+def _shishen(data):
+    """十神分析"""
+    ss = data['十神']
+    dm = data['日主']
+    sw = data['身強身弱']
+    is_strong = (sw == '身強')
+    result = {}
+
+    pillar_names = {'年柱': '原生家庭時期（1-16歲）', '月柱': '求學成長時期（17-32歲）', '時柱': '創業老年時期（49歲後）'}
+
+    for pillar, shishen in ss.items():
+        if not shishen:
+            continue
+        desc = SHISHEN_DESC.get(shishen, {})
+        result[pillar] = {
+            'shishen': shishen,
+            'period': pillar_names.get(pillar, ''),
+            'core': desc.get('core', ''),
+            'money': desc.get('money', ''),
+            'love': desc.get('love', ''),
+            'career': desc.get('career', ''),
+            'health': desc.get('health', ''),
+            'interpersonal': desc.get('interpersonal', ''),
+            'advice': desc.get('advice', ''),
+        }
+
+        # 身強身弱交叉影響
+        cross_note = ''
+        if shishen == '正財':
+            cross_note = '身強的你很會賺錢' if is_strong else '注意賺錢了卻花不到，要提早規劃'
+        elif shishen == '正印':
+            cross_note = '身強的你容易把貴人推開，要學會接受幫助' if is_strong else '身弱的你貴人運很好，想做什麼都有人幫'
+        elif shishen == '偏印':
+            cross_note = '身強的你一定會有小人，要小心' if is_strong else '身弱的你小人跟貴人各半，要懂得分辨'
+        elif shishen == '七殺':
+            cross_note = '' if is_strong else '身弱帶七殺容易犯小人，要特別注意'
+        elif shishen == '正官':
+            cross_note = '身強的你能撐起正官的氣場，事業運強' if is_strong else '身弱的你較難撐起正官氣場，身體也要注意'
+
+        if cross_note:
+            result[pillar]['cross_note'] = cross_note
+
+    return result
+
+def _branch_relations(data):
+    """地支關係分析"""
+    relations = data['地支關係']
+    pillars = data['四柱']
+
+    branch_to_pillar = {
+        pillars['年柱']['地支']: '年支',
+        pillars['月柱']['地支']: '月支',
+        pillars['日柱']['地支']: '日支',
+        pillars['時柱']['地支']: '時支',
+    }
+
+    results = []
+    for rel in relations:
+        rel_type = rel['type']
+        branches = rel['branches']
+
+        if rel_type == '自刑':
+            results.append({
+                'type': '自刑',
+                'desc': ZIXING_DESC,
+            })
+            continue
+
+        b1, b2 = branches[0], branches[1]
+        p1 = branch_to_pillar.get(b1, '')
+        p2 = branch_to_pillar.get(b2, '')
+
+        # 找對應人物
+        combo_key = tuple(sorted([p1, p2], key=lambda x: PILLAR_ORDER.index(x) if x in PILLAR_ORDER else 99))
+        people = PILLAR_COMBOS.get(combo_key, ('', ''))
+
+        # 取關係描述
+        pair = frozenset([b1, b2])
+        if rel_type == '六合':
+            rel_desc = LIUHE_DESC.get(pair, '')
+        elif rel_type == '六衝':
+            rel_desc = LIUCHONG_DESC.get(pair, '')
+        elif rel_type == '六害':
+            rel_desc = LIUHAI_DESC.get(pair, '')
+        elif rel_type in ('三合', '半合'):
+            ju = rel.get('ju', '')
+            rel_desc = SANHE_JU_DESC.get(ju, {}).get(rel_type, '')
+        else:
+            rel_desc = ''
+
+        results.append({
+            'type': rel_type,
+            'branches': branches,
+            'pillars': (p1, p2),
+            'people': people,
+            'desc': rel_desc,
+            'summary': f"你與{people[1]}之間{rel_desc}" if people[1] else rel_desc,
+        })
+
+    return results
+
+def _health(data):
+    """健康分析"""
+    dm = data['日主']
+    mb = data['四柱']['月柱']['地支']
+    sw = data['身強身弱']
+    dm_info = DAYMASTER_DESC.get(dm, {})
+    mb_info = MONTH_BRANCH_DESC.get(mb, {})
+
+    return {
+        'congenital_organ': dm_info.get('organ', ''),
+        'congenital_body': dm_info.get('body', ''),
+        'acquired_organ': mb_info.get('organ', ''),
+        'strong_weak': sw,
+        'desc': (
+            f"先天需要注意「{dm_info.get('organ', '')}」與「{dm_info.get('body', '')}」部位，"
+            f"後天需要留意「{mb_info.get('organ', '')}」的保養。"
+            f"{'身強的你體力較好，但不代表可以過度消耗。' if sw == '身強' else '身弱的你體力較弱，更需要注意作息與保養。'}"
+        )
+    }
+
+# ── 人物清單：關係標籤 ──────────────────────────
+def get_relationship_label(my_day_stem, other_day_stem, scene='love'):
+    """
+    計算兩個人之間的關係標籤
+    my_day_stem: 我的日主
+    other_day_stem: 對方的日主
+    scene: 'love' / 'friend' / 'family'
+    """
+    # 他對我的十神
+    ss_for_me = get_shishen(my_day_stem, other_day_stem)
+    # 我對他的十神
+    ss_for_him = get_shishen(other_day_stem, my_day_stem)
+
+    if scene == 'love':
+        label_for_me = LOVE_LABEL_FOR_ME.get(ss_for_me, {})
+        label_for_him = LOVE_LABEL_FOR_HIM.get(ss_for_him, {})
+    elif scene == 'friend':
+        label_for_me = FRIEND_LABEL_FOR_ME.get(ss_for_me, {})
+        label_for_him = FRIEND_LABEL_FOR_ME.get(ss_for_him, {})
+    elif scene == 'family':
+        label_for_me = FAMILY_LABEL_FOR_ME.get(ss_for_me, {})
+        label_for_him = FAMILY_LABEL_FOR_ME.get(ss_for_him, {})
+    else:
+        label_for_me = {}
+        label_for_him = {}
+
+    return {
+        'my_day_stem': my_day_stem,
+        'other_day_stem': other_day_stem,
+        'he_to_me': {
+            'shishen': ss_for_me,
+            'label': label_for_me.get('label', ''),
+            'core': label_for_me.get('core', ''),
+            'desc': label_for_me.get('desc', ''),
+        },
+        'me_to_him': {
+            'shishen': ss_for_him,
+            'label': label_for_him.get('label', ''),
+            'core': label_for_him.get('core', ''),
+            'desc': label_for_him.get('desc', ''),
+        },
+    }
