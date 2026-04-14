@@ -195,7 +195,12 @@ def get_wuxing(stems, branches):
 # 特殊組合判斷
 # ══════════════════════════════════════
 def get_special_combos(shishen_list):
-    """判斷命盤中有沒有特殊十神組合"""
+    """判斷命盤中有沒有特殊十神組合
+
+    name 為內部代號（保留術語以利計算），friendly_name 是前端顯示用的白話名。
+    """
+    from app.knowledge.base import SPECIAL_COMBO_FRIENDLY
+
     combos = []
     ss_set = set(shishen_list)
 
@@ -219,6 +224,10 @@ def get_special_combos(shishen_list):
             'name': '梟印奪食',
             'warning': '小心小人出動、意外血光，人生容易大起大落，凡事三思而後行'
         })
+
+    # 幫每個 combo 掛上友善名（前端顯示用）
+    for c in combos:
+        c['friendly_name'] = SPECIAL_COMBO_FRIENDLY.get(c['name'], c['name'])
     return combos
 
 # ══════════════════════════════════════

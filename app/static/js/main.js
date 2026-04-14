@@ -257,7 +257,7 @@ function renderDimContent(dim, data) {
       + (money_combos.length ? block('⚠ 注意事項',
           money_combos.map(c =>
             `<p class="analysis-text" style="margin-bottom:6px">
-              <strong style="color:var(--coral)">${c.name}</strong> — ${c.warning}
+              <strong style="color:var(--coral)">${c.friendly_name || ''}</strong> — ${c.warning}
             </p>`).join(''), 'var(--coral)') : '');
   }
 
@@ -281,7 +281,7 @@ function renderDimContent(dim, data) {
       + (rels.length ? block('人際能量關係',
           rels.map(r => `
             <div class="relation-block">
-              <div class="relation-type">${r.type}${r.people ? ' · ' + r.people.join(' × ') : ''}</div>
+              <div class="relation-type">${r.friendly_type || ''}${r.people ? ' · ' + r.people.join(' × ') : ''}</div>
               <div class="relation-desc">${r.summary || r.desc}</div>
             </div>`).join('')) : '');
   }
@@ -298,7 +298,7 @@ function renderDimContent(dim, data) {
       + (fam_rels.length ? block('家庭能量關係',
           fam_rels.map(r => `
             <div class="relation-block">
-              <div class="relation-type">${r.type}${r.people ? ' · ' + r.people.join(' × ') : ''}</div>
+              <div class="relation-type">${r.friendly_type || ''}${r.people ? ' · ' + r.people.join(' × ') : ''}</div>
               <div class="relation-desc">${r.summary || r.desc}</div>
             </div>`).join('')) : '');
   }
@@ -320,8 +320,8 @@ function renderReport(data) {
   const pillars = basic.pillars;
   const code = ['年柱','月柱','日柱','時柱'].map(p => pillars[p]['干支']).join(' ');
   document.getElementById('r-code').textContent = basic.birthday + '　' + code;
-  document.getElementById('r-daymaster').textContent = basic.day_stem + ' 日主';
-  document.getElementById('r-sw').textContent = basic.strong_weak;
+  document.getElementById('r-daymaster').textContent = basic.day_stem_label || '核心能量';
+  document.getElementById('r-sw').textContent = basic.strong_weak_label || '—';
 
   // ── 四柱 ──
   const pillarLabels = { '年柱':'兒童時代', '月柱':'求學時代', '日柱':'創業時代', '時柱':'老人時代' };
