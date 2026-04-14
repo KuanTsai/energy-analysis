@@ -1,8 +1,9 @@
-from app.engine.paipan import paipan, paipan_simple, get_shishen, ELEM_RELATIONS, STEM_ELEM
+import datetime
+from app.engine.paipan import paipan, paipan_simple, get_shishen, ELEM_RELATIONS, STEM_ELEM, get_liunian
 from app.knowledge.base import (
     DAYMASTER_DESC, MONTH_BRANCH_DESC,
     KU_DESC, MA_DESC, HUA_DESC,
-    SHISHEN_DESC, LIUNIAN_BASE_SCORE,
+    SHISHEN_DESC, LIUNIAN_BASE_SCORE, LIUNIAN_DESC,
     LOVE_LABEL_FOR_ME, LOVE_LABEL_FOR_HIM,
     FRIEND_LABEL_FOR_ME, FAMILY_LABEL_FOR_ME,
     LIUHE_DESC, LIUCHONG_DESC, LIUHAI_DESC,
@@ -22,6 +23,7 @@ def generate_report(year, month, day, shichen, gender, name=''):
     """生成完整命盤報告"""
     data = paipan(year, month, day, shichen, gender, name)
 
+    today_year = datetime.date.today().year
     report = {
         'basic': _basic_info(data),
         'life_scores': _life_scores(data),
@@ -33,9 +35,72 @@ def generate_report(year, month, day, shichen, gender, name=''):
         'branch_relations': _branch_relations(data),
         'special_combos': data['特殊組合'],
         'health': _health(data),
+        'liunian': {
+            'current': _liunian(data, today_year),
+            'preview': _liunian_preview(data, today_year, 5),
+        },
         'raw': data,
     }
     return report
+
+
+# ══════════════════════════════════════
+# 流年運勢組裝（PRD §4.4, §5.4）
+# ══════════════════════════════════════
+def _liunian(data, target_year):
+    """組裝指定年的流年完整卡片資料"""
+    day_stem = data['日主']
+    is_strong = (data['身強身弱'] == '身強')
+    base_ss = [s for s in [
+        data['十神'].get('年柱'),
+        data['十神'].get('月柱'),
+        data['十神'].get('時柱'),
+    ] if s]
+
+    ln = get_liunian(target_year, day_stem, base_ss, is_strong)
+    ss = ln['shishen']
+    desc = LIUNIAN_DESC.get(ss, {})
+    rating = calc_star_rating(
+        ss,
+        is_strong,
+        [c['name'] for c in ln['new_combos']],
+        ln['is_good_luck'],
+    )
+
+    return {
+        'year': ln['year'],
+        'gz': ln['gz'],
+        'friendly_label': SHISHEN_FRIENDLY.get(ss, ''),
+        'stars': rating['stars'],
+        'score': rating['score'],
+        'star_desc': rating['desc'],
+        'overall': desc.get('overall', ''),
+        'love':    desc.get('love', ''),
+        'career':  desc.get('career', ''),
+        'health':  desc.get('health', ''),
+        'money':   desc.get('money', ''),
+        'family':  desc.get('family', ''),
+        'new_combos': [
+            {'friendly_name': c.get('friendly_name', ''), 'warning': c.get('warning', '')}
+            for c in ln['new_combos']
+        ],
+    }
+
+
+def _liunian_preview(data, start_year, count=5):
+    """近 count 年精簡卡片（橫向 scroll 用）"""
+    items = []
+    for y in range(start_year, start_year + count):
+        full = _liunian(data, y)
+        items.append({
+            'year': full['year'],
+            'gz': full['gz'],
+            'stars': full['stars'],
+            'score': full['score'],
+            'overall': full['overall'],
+            'friendly_label': full['friendly_label'],
+        })
+    return items
 
 
 def _life_scores(data):

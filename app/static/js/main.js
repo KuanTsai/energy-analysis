@@ -383,10 +383,73 @@ function renderReport(data) {
     `<p class="elem-note">${n}</p>`
   ).join('');
 
+  // ── 流年運勢 ──
+  if (data.liunian) renderLiunian(data.liunian);
+
   // ── Profile ──
   document.getElementById('pr-avatar').textContent = name[0] || '元';
   document.getElementById('pr-name').textContent = name;
   document.getElementById('pr-bazi').textContent = code;
+}
+
+// ══════════════════════════════════════
+// 流年運勢（今年能量 + 近 5 年走勢）
+// ══════════════════════════════════════
+function renderLiunian(liunian) {
+  const cur = liunian.current;
+  const curEl = document.getElementById('liunian-current');
+  if (cur && curEl) {
+    const fields = [
+      ['整體', cur.overall],
+      ['感情', cur.love],
+      ['事業', cur.career],
+      ['金錢', cur.money],
+      ['健康', cur.health],
+      ['家庭', cur.family],
+    ].filter(([_, v]) => v);
+
+    const fieldsHtml = fields.map(([k, v]) =>
+      `<div class="liunian-field">
+        <span class="liunian-field-label">${k}</span>
+        <span class="liunian-field-text">${v}</span>
+      </div>`
+    ).join('');
+
+    const combosHtml = (cur.new_combos || []).map(c =>
+      `<div class="liunian-combo-warning">
+        <strong>${c.friendly_name}</strong>
+        <span>${c.warning}</span>
+      </div>`
+    ).join('');
+
+    curEl.innerHTML = `
+      <div class="liunian-hero">
+        <div class="liunian-hero-top">
+          <span class="liunian-year">${cur.year}</span>
+          <span class="liunian-gz">${cur.gz}</span>
+        </div>
+        <div class="liunian-stars">${cur.stars} <span class="liunian-star-desc">${cur.star_desc}</span></div>
+        <div class="liunian-label">${cur.friendly_label}</div>
+      </div>
+      <div class="liunian-fields">${fieldsHtml}</div>
+      ${combosHtml ? `<div class="liunian-combos">${combosHtml}</div>` : ''}
+    `;
+  }
+
+  const previewEl = document.getElementById('liunian-preview');
+  if (previewEl && liunian.preview) {
+    previewEl.innerHTML = `<div class="liunian-preview-row">` +
+      liunian.preview.map(p => `
+        <div class="liunian-preview-item">
+          <div class="liunian-preview-year">${p.year}</div>
+          <div class="liunian-preview-gz">${p.gz}</div>
+          <div class="liunian-preview-stars">${p.stars}</div>
+          <div class="liunian-preview-label">${p.friendly_label}</div>
+          <div class="liunian-preview-overall">${p.overall}</div>
+        </div>
+      `).join('') +
+      `</div>`;
+  }
 }
 
 // ══════════════════════════════════════

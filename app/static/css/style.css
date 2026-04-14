@@ -384,3 +384,89 @@ select:focus,input:focus{outline:none;border-color:var(--gold-dim)}
 .setting-icon{font-size:16px}
 .setting-label{font-size:14px;color:var(--text)}
 .setting-right{font-size:13px;color:var(--text3);font-family:var(--mono)}
+
+/* ── 流年運勢 ── */
+.liunian-hero{
+  display:flex;flex-direction:column;align-items:center;gap:8px;
+  padding:14px 0 18px;
+  border-bottom:1px solid var(--border);
+  margin-bottom:14px;
+}
+.liunian-hero-top{display:flex;align-items:baseline;gap:12px}
+.liunian-year{
+  font-family:var(--mono);font-size:28px;font-weight:500;
+  color:var(--gold2);letter-spacing:1px;
+}
+.liunian-gz{
+  font-family:var(--serif);font-size:18px;color:var(--text);
+  letter-spacing:3px;
+}
+.liunian-stars{
+  font-size:16px;letter-spacing:3px;
+  filter:drop-shadow(0 0 4px rgba(232,200,122,0.35));
+}
+.liunian-star-desc{
+  font-family:var(--serif);font-size:12px;color:var(--text2);
+  letter-spacing:1px;margin-left:8px;
+}
+.liunian-label{
+  font-family:var(--mono);font-size:11px;color:var(--gold);
+  letter-spacing:2px;padding:3px 10px;
+  border:1px solid rgba(200,164,90,0.35);border-radius:10px;
+}
+.liunian-fields{display:flex;flex-direction:column;gap:10px}
+.liunian-field{
+  display:flex;gap:10px;align-items:flex-start;
+  padding:8px 10px;background:var(--bg2);
+  border:1px solid var(--border);border-radius:10px;
+}
+.liunian-field-label{
+  flex:0 0 auto;font-family:var(--serif);font-size:12px;
+  color:var(--gold);letter-spacing:2px;min-width:32px;
+}
+.liunian-field-text{
+  flex:1;font-size:13px;color:var(--text);line-height:1.7;
+}
+.liunian-combos{margin-top:12px;display:flex;flex-direction:column;gap:8px}
+.liunian-combo-warning{
+  display:flex;flex-direction:column;gap:4px;
+  padding:10px 12px;background:rgba(255,107,107,0.08);
+  border-left:3px solid var(--coral);border-radius:6px;
+}
+.liunian-combo-warning strong{
+  font-family:var(--serif);font-size:13px;color:var(--coral);
+}
+.liunian-combo-warning span{
+  font-size:12px;color:var(--text2);line-height:1.6;
+}
+
+.liunian-preview-row{
+  display:flex;gap:10px;overflow-x:auto;
+  padding-bottom:8px;margin:0 -4px;
+  scrollbar-width:none;
+}
+.liunian-preview-row::-webkit-scrollbar{display:none}
+.liunian-preview-item{
+  flex:0 0 auto;width:140px;
+  padding:12px;border-radius:12px;
+  background:var(--bg2);border:1px solid var(--border);
+  display:flex;flex-direction:column;gap:4px;
+}
+.liunian-preview-year{
+  font-family:var(--mono);font-size:16px;font-weight:500;color:var(--gold2);
+}
+.liunian-preview-gz{
+  font-family:var(--serif);font-size:13px;color:var(--text);
+  letter-spacing:2px;
+}
+.liunian-preview-stars{
+  font-size:12px;letter-spacing:1px;margin-top:2px;
+}
+.liunian-preview-label{
+  font-family:var(--mono);font-size:9px;color:var(--gold);
+  letter-spacing:1px;margin-top:2px;
+}
+.liunian-preview-overall{
+  font-size:11px;color:var(--text2);line-height:1.5;
+  margin-top:4px;
+}

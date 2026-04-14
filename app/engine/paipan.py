@@ -320,3 +320,46 @@ def paipan_simple(year, month, day):
         'day_elem': STEM_ELEM[day_stem],
         'day_gz': day_gz,
     }
+
+# ══════════════════════════════════════
+# 流年運勢 helpers（PRD §4.4, §5.4）
+# ══════════════════════════════════════
+# 走運判斷集合（§5.4 第二層）
+GOOD_LUCK_FOR_STRONG = {'食神', '傷官', '偏財', '正財', '七殺', '正官'}
+GOOD_LUCK_FOR_WEAK   = {'正印', '偏印', '比肩', '劫財'}
+
+def get_year_ganzhi(target_year):
+    """回傳指定西元年的年柱干支（用 6/15 12:00 取值避開立春邊界）"""
+    dt = datetime.datetime(target_year, 6, 15, 12, 0)
+    lunar = cnlunar.Lunar(dt, godType='8char')
+    return lunar.year8Char  # e.g. '丙午'
+
+def get_liunian(target_year, day_stem, base_shishen_list, is_strong):
+    """
+    計算指定年的流年基本資料（不含星號／文字，由 report 層組合）
+    base_shishen_list: 本命三柱十神（年/月/時，已過濾 None）
+    """
+    year_gz = get_year_ganzhi(target_year)
+    y_stem, y_branch = year_gz[0], year_gz[1]
+    ln_ss = get_shishen(day_stem, y_stem)
+
+    # 取本命原有 combos
+    base_combos = get_special_combos(base_shishen_list)
+    base_names = {c['name'] for c in base_combos}
+    # 加上流年十神後再算一次，差集＝新觸發
+    all_combos = get_special_combos(base_shishen_list + [ln_ss])
+    new_combos = [c for c in all_combos if c['name'] not in base_names]
+
+    # 走運判斷
+    good_set = GOOD_LUCK_FOR_STRONG if is_strong else GOOD_LUCK_FOR_WEAK
+    is_good_luck = ln_ss in good_set
+
+    return {
+        'year': target_year,
+        'gz': year_gz,
+        'stem': y_stem,
+        'branch': y_branch,
+        'shishen': ln_ss,
+        'new_combos': new_combos,
+        'is_good_luck': is_good_luck,
+    }
