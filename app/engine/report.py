@@ -22,6 +22,7 @@ def generate_report(year, month, day, shichen, gender, name=''):
 
     report = {
         'basic': _basic_info(data),
+        'life_scores': _life_scores(data),
         'summary': _summary(data),
         'personality': _personality(data),
         'elements': _elements(data),
@@ -33,6 +34,122 @@ def generate_report(year, month, day, shichen, gender, name=''):
         'raw': data,
     }
     return report
+
+
+def _life_scores(data):
+    """計算六個人生面向的先天能量分數 (0-100)"""
+    is_strong = (data['身強身弱'] == '身強')
+    kmh = data['庫馬花']
+    shishen = data['十神']
+    branch_rels = data['地支關係']
+    special_combos = [c['name'] for c in data['特殊組合']]
+    elements_pct = data['五行']['percent']
+    pillars = data['四柱']
+
+    year_ss  = shishen.get('年柱', '')
+    month_ss = shishen.get('月柱', '')
+    hour_ss  = shishen.get('時柱', '')
+    all_ss   = [s for s in [year_ss, month_ss, hour_ss] if s]
+
+    ma  = kmh['馬']
+    hua = kmh['花']
+    ku  = kmh['庫']
+
+    rel_types = [r['type'] for r in branch_rels]
+    has_liuhe   = '六合' in rel_types
+    has_liuchong = '六衝' in rel_types
+    has_liuhai  = '六害' in rel_types
+    has_sanhe   = '三合' in rel_types
+    has_zixing  = '自刑' in rel_types
+
+    # 財庫是否被衝（辰戌衝 / 丑未衝）
+    cai_ku_chong = any(
+        r['type'] == '六衝' and set(r.get('branches', [])) in [{'辰','戌'}, {'丑','未'}]
+        for r in branch_rels
+    )
+
+    MA_BONUS  = [0, 15, 22, 15,  8]
+    HUA_BONUS = [0, 18, 28, 22, 12]
+    KU_BONUS  = [0, 22, 32, 18,  8]
+
+    def clamp(v): return max(25, min(92, int(v)))
+
+    # ── 感情 ──
+    ganqing = 50
+    ganqing += HUA_BONUS[hua]
+    if month_ss in ('正財', '正官', '食神'): ganqing += 15
+    elif month_ss in ('偏財',):             ganqing += 8
+    elif month_ss in ('七殺', '傷官'):      ganqing -= 8
+    elif month_ss in ('劫財',):            ganqing -= 5
+    if has_liuhe:  ganqing += 8
+    if has_liuchong: ganqing -= 6
+    if has_liuhai: ganqing -= 6
+    if '劫財奪正財' in special_combos: ganqing -= 10
+
+    # ── 事業 ──
+    shiye = 52
+    shiye += MA_BONUS[ma]
+    if month_ss in ('正官', '七殺'):         shiye += 16
+    elif month_ss in ('偏財', '食神'):       shiye += 12
+    elif month_ss in ('正財',):             shiye += 8
+    elif month_ss in ('傷官',):             shiye += 5
+    elif month_ss in ('劫財',):            shiye -= 5
+    if is_strong: shiye += 8
+    if hour_ss in ('正官', '食神', '偏財'):  shiye += 8
+    elif hour_ss in ('七殺',):              shiye += 5
+    if '傷官見官' in special_combos: shiye -= 12
+
+    # ── 金錢 ──
+    jinqian = 48
+    jinqian += KU_BONUS[ku]
+    if '正財' in all_ss: jinqian += 12
+    if '偏財' in all_ss: jinqian += 8
+    if cai_ku_chong: jinqian -= 14
+    if '比肩奪偏財' in special_combos: jinqian -= 8
+    if '劫財奪正財' in special_combos: jinqian -= 8
+
+    # ── 健康 ──
+    jiankang = 68
+    if not is_strong: jiankang -= 10
+    max_elem_pct = max(elements_pct.values()) if elements_pct else 0
+    if max_elem_pct >= 50:   jiankang -= 12
+    elif max_elem_pct >= 38: jiankang -= 6
+    if sum(1 for v in elements_pct.values() if v == 0) >= 2: jiankang -= 6
+    if '梟印奪食' in special_combos: jiankang -= 10
+    if has_zixing: jiankang -= 8
+
+    # ── 人際 ──
+    renji = 50
+    renji += HUA_BONUS[hua]
+    if month_ss in ('比肩', '劫財'):   renji += 12
+    elif month_ss in ('食神', '傷官'): renji += 8
+    elif month_ss in ('七殺',):        renji -= 8
+    if has_sanhe:  renji += 6
+    if has_liuhe:  renji += 5
+    if has_liuhai: renji -= 8
+    if has_zixing: renji -= 8
+
+    # ── 家庭 ──
+    jiating = 58
+    if year_ss in ('正印', '偏印', '食神', '正官'): jiating += 15
+    elif year_ss in ('比肩', '劫財'):               jiating += 6
+    elif year_ss in ('七殺', '傷官'):               jiating -= 10
+    if is_strong: jiating += 5
+    if has_zixing: jiating -= 10
+    year_branch = pillars.get('年柱', {}).get('地支', '')
+    for r in branch_rels:
+        if year_branch in r.get('branches', ()):
+            if r['type'] == '六衝': jiating -= 8
+            elif r['type'] == '六合': jiating += 6
+
+    return {
+        '感情': clamp(ganqing),
+        '事業': clamp(shiye),
+        '金錢': clamp(jinqian),
+        '健康': clamp(jiankang),
+        '人際': clamp(renji),
+        '家庭': clamp(jiating),
+    }
 
 def _basic_info(data):
     return {

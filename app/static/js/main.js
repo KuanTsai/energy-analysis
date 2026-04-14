@@ -1,0 +1,397 @@
+// ══════════════════════════════════════
+// 狀態
+// ══════════════════════════════════════
+let STATE = {
+  gender: '男',
+  reportData: null,
+};
+
+// ══════════════════════════════════════
+// 頁面導航
+// ══════════════════════════════════════
+let currentPage = 'page-splash';
+
+function goTo(id) {
+  document.getElementById(currentPage).classList.remove('active');
+  document.getElementById(id).classList.add('active');
+  currentPage = id;
+}
+
+function goBack(id) {
+  document.getElementById(currentPage).classList.remove('active');
+  document.getElementById(id).classList.add('active');
+  currentPage = id;
+}
+
+function switchTab(id, el) {
+  document.getElementById(currentPage).classList.remove('active');
+  document.getElementById(id).classList.add('active');
+  currentPage = id;
+  // 更新 nav active 狀態
+  el.closest('.bottom-nav').querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  el.classList.add('active');
+}
+
+// ══════════════════════════════════════
+// 表單初始化
+// ══════════════════════════════════════
+function initForm() {
+  const y = document.getElementById('inp-year');
+  for (let i = 2010; i >= 1940; i--) {
+    const o = new Option(i + ' 年', i);
+    if (i === 1990) o.selected = true;
+    y.appendChild(o);
+  }
+  const mo = document.getElementById('inp-month');
+  for (let i = 1; i <= 12; i++) {
+    const o = new Option(i + ' 月', i);
+    if (i === 5) o.selected = true;
+    mo.appendChild(o);
+  }
+  const da = document.getElementById('inp-day');
+  for (let i = 1; i <= 31; i++) {
+    const o = new Option(i + ' 日', i);
+    if (i === 15) o.selected = true;
+    da.appendChild(o);
+  }
+}
+
+function setGender(g) {
+  STATE.gender = g;
+  document.getElementById('gb-m').classList.toggle('active', g === '男');
+  document.getElementById('gb-f').classList.toggle('active', g === '女');
+}
+
+// ══════════════════════════════════════
+// 分析
+// ══════════════════════════════════════
+async function doAnalyze() {
+  const name = document.getElementById('inp-name').value.trim();
+  const year = parseInt(document.getElementById('inp-year').value);
+  const month = parseInt(document.getElementById('inp-month').value);
+  const day = parseInt(document.getElementById('inp-day').value);
+  const shichen = document.getElementById('inp-hour').value;
+
+  goTo('page-loading');
+
+  try {
+    const res = await fetch('/api/report', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ year, month, day, shichen, gender: STATE.gender, name }),
+    });
+    const json = await res.json();
+    if (!json.success) throw new Error(json.error);
+
+    STATE.reportData = json.data;
+    renderReport(json.data);
+    goTo('page-report');
+  } catch (e) {
+    alert('解析失敗：' + e.message);
+    goBack('page-input');
+  }
+}
+
+// ══════════════════════════════════════
+// 五行顏色
+// ══════════════════════════════════════
+const ELEM_COLOR = {
+  '木': '#52c46a', '火': '#ff6b6b',
+  '土': '#c8a45a', '金': '#e8c87a', '水': '#4ecdc4'
+};
+
+// ══════════════════════════════════════
+// 人生面向雷達圖（6 軸）
+// ══════════════════════════════════════
+const LIFE_DIM_COLOR = {
+  '感情': '#ff8fa3',
+  '事業': '#4ecdc4',
+  '金錢': '#e8c87a',
+  '健康': '#52c46a',
+  '人際': '#b39ddb',
+  '家庭': '#64b5f6',
+};
+
+function renderRadar(lifeScores) {
+  const dims = ['感情', '事業', '金錢', '健康', '人際', '家庭'];
+  const W = 250, H = 240;
+  const cx = 125, cy = 120, r = 80;
+  // 從頂點順時針，每 60°
+  const angles = dims.map((_, i) => (i * 60 - 90) * Math.PI / 180);
+
+  const pt = (a, radius) => [cx + radius * Math.cos(a), cy + radius * Math.sin(a)];
+  const poly = pts => pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ');
+
+  // 背景網格
+  const grids = [0.33, 0.66, 1.0].map((level, li) => {
+    const pts = angles.map(a => pt(a, r * level));
+    const opacity = [0.10, 0.16, 0.28][li];
+    return `<polygon points="${poly(pts)}" fill="none" stroke="rgba(200,164,90,${opacity})" stroke-width="1"/>`;
+  }).join('');
+
+  // 軸線
+  const axes = angles.map(a => {
+    const [x2, y2] = pt(a, r);
+    return `<line x1="${cx}" y1="${cy}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="rgba(200,164,90,0.12)" stroke-width="1"/>`;
+  }).join('');
+
+  // 資料多邊形
+  const vals = dims.map(d => Math.max((lifeScores[d] || 50) / 100, 0.06));
+  const dataPts = angles.map((a, i) => pt(a, r * vals[i]));
+  const dataArea = `<polygon points="${poly(dataPts)}"
+    fill="rgba(200,164,90,0.10)" stroke="rgba(200,164,90,0.50)"
+    stroke-width="1.5" stroke-linejoin="round"/>`;
+
+  // 節點（各面向顏色）
+  const dots = dataPts.map((p, i) =>
+    `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.5" fill="${LIFE_DIM_COLOR[dims[i]]}"/>`
+  ).join('');
+
+  // 評級文字
+  const rating = v => v >= 80 ? '優' : v >= 62 ? '良' : v >= 45 ? '中' : '↑';
+
+  // 標籤：面向名 + 評級
+  const labelR = r + 22;
+  const labels = dims.map((d, i) => {
+    const [lx, ly] = pt(angles[i], labelR);
+    const score = lifeScores[d] || 50;
+    const color = LIFE_DIM_COLOR[d];
+    return `
+      <text x="${lx.toFixed(1)}" y="${(ly - 5).toFixed(1)}" text-anchor="middle"
+        font-family="Noto Serif TC,serif" font-size="13" fill="${color}">${d}</text>
+      <text x="${lx.toFixed(1)}" y="${(ly + 9).toFixed(1)}" text-anchor="middle"
+        font-family="DM Mono,monospace" font-size="9" fill="${color}" opacity="0.7">${rating(score)}</text>
+    `;
+  }).join('');
+
+  return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="display:block;margin:0 auto;overflow:visible">
+    ${grids}${axes}${dataArea}${dots}${labels}
+  </svg>`;
+}
+
+// ══════════════════════════════════════
+// 六面向 Tab 切換
+// ══════════════════════════════════════
+function switchDim(dim, btnEl) {
+  const color = LIFE_DIM_COLOR[dim];
+  document.querySelectorAll('.dim-btn').forEach(b => {
+    b.classList.remove('active');
+    b.style.borderColor = '';
+    b.style.background = '';
+    b.style.color = '';
+  });
+  btnEl.classList.add('active');
+  btnEl.style.borderColor = color + '99';
+  btnEl.style.background  = color + '18';
+  btnEl.style.color = color;
+
+  const titleEl = document.getElementById('dim-detail-title');
+  if (titleEl) titleEl.textContent = dim;
+
+  document.getElementById('dim-detail').innerHTML =
+    renderDimContent(dim, STATE.reportData);
+}
+
+function renderDimContent(dim, data) {
+  const { life_scores, shishen, ku_ma_hua, health, branch_relations, special_combos } = data;
+  const score = life_scores[dim] || 50;
+  const color = LIFE_DIM_COLOR[dim];
+  const ratingLabel = score >= 80 ? '優' : score >= 62 ? '良' : score >= 45 ? '中' : '需加強';
+
+  const scoreBadge = `
+    <div class="dim-score-row">
+      <span class="dim-score-label">先天能量</span>
+      <span class="dim-score-badge" style="color:${color};border-color:${color}55;background:${color}11">
+        ${ratingLabel} · ${score} 分
+      </span>
+    </div>`;
+
+  const block = (label, content, labelColor) =>
+    `<div class="dim-block">
+      <div class="dim-block-label"${labelColor ? ` style="color:${labelColor}"` : ''}>${label}</div>
+      ${content}
+    </div>`;
+
+  const text = t => `<p class="analysis-text">${t}</p>`;
+  const crossNote = n => n ? `<p class="cross-note">${n}</p>` : '';
+  const advice = a => a ? `<p style="font-size:12px;color:var(--gold);margin-top:8px">✦ ${a}</p>` : '';
+
+  // ── 感情 ──
+  if (dim === '感情') {
+    const ss = shishen['月柱'];
+    const hua = ku_ma_hua['花'];
+    const rels = branch_relations.filter(r =>
+      r.people && r.people.some(p => p === '配偶' || p === '自己'));
+    return scoreBadge
+      + block('感情能量',
+          text(ss ? ss.love : '—') + crossNote(ss?.cross_note))
+      + block(`人緣桃花 · 花 ${hua.count} 個`,
+          text(hua.desc))
+      + (rels.length ? block('與另一半的能量',
+          rels.map(r => text(r.summary || r.desc)).join(''), null) + '' : '');
+  }
+
+  // ── 事業 ──
+  if (dim === '事業') {
+    const ss_m = shishen['月柱'];
+    const ss_h = shishen['時柱'];
+    const ma = ku_ma_hua['馬'];
+    return scoreBadge
+      + block('事業能量 · 求學成長期',
+          text(ss_m ? ss_m.career : '—') + crossNote(ss_m?.cross_note))
+      + (ss_h ? block('事業能量 · 創業老年期',
+          text(ss_h.career) + crossNote(ss_h?.cross_note) + advice(ss_h?.advice)) : '')
+      + block(`行動力 · 馬 ${ma.count} 個`, text(ma.desc));
+  }
+
+  // ── 金錢 ──
+  if (dim === '金錢') {
+    const ku = ku_ma_hua['庫'];
+    const ss_m = shishen['月柱'];
+    const money_combos = special_combos.filter(c =>
+      ['比肩奪偏財','劫財奪正財'].includes(c.name));
+    return scoreBadge
+      + block(`理財能力 · 庫 ${ku.count} 個`, text(ku.desc))
+      + (ss_m ? block('財運特質',
+          text(ss_m.money) + advice(ss_m.advice)) : '')
+      + (money_combos.length ? block('⚠ 注意事項',
+          money_combos.map(c =>
+            `<p class="analysis-text" style="margin-bottom:6px">
+              <strong style="color:var(--coral)">${c.name}</strong> — ${c.warning}
+            </p>`).join(''), 'var(--coral)') : '');
+  }
+
+  // ── 健康 ──
+  if (dim === '健康') {
+    const warn_combos = special_combos.filter(c => c.name === '梟印奪食');
+    return scoreBadge
+      + block('健康能量分析', text(health.desc))
+      + (warn_combos.length ? block('⚠ 特別注意',
+          warn_combos.map(c => text(c.warning)).join(''), 'var(--coral)') : '');
+  }
+
+  // ── 人際 ──
+  if (dim === '人際') {
+    const hua = ku_ma_hua['花'];
+    const ss_m = shishen['月柱'];
+    const rels = branch_relations.filter(r => r.summary || r.desc);
+    return scoreBadge
+      + block(`人緣特質 · 花 ${hua.count} 個`, text(hua.desc))
+      + (ss_m ? block('人際互動', text(ss_m.interpersonal)) : '')
+      + (rels.length ? block('人際能量關係',
+          rels.map(r => `
+            <div class="relation-block">
+              <div class="relation-type">${r.type}${r.people ? ' · ' + r.people.join(' × ') : ''}</div>
+              <div class="relation-desc">${r.summary || r.desc}</div>
+            </div>`).join('')) : '');
+  }
+
+  // ── 家庭 ──
+  if (dim === '家庭') {
+    const ss_y = shishen['年柱'];
+    const fam_rels = branch_relations.filter(r =>
+      r.people && r.people.some(p => p.includes('長輩') || p.includes('父母')));
+    return scoreBadge
+      + (ss_y ? block('原生家庭能量 · 0–16 歲',
+          text(ss_y.core) + crossNote(ss_y?.cross_note)) : '')
+      + (ss_y ? block('與長輩的互動', text(ss_y.interpersonal)) : '')
+      + (fam_rels.length ? block('家庭能量關係',
+          fam_rels.map(r => `
+            <div class="relation-block">
+              <div class="relation-type">${r.type}${r.people ? ' · ' + r.people.join(' × ') : ''}</div>
+              <div class="relation-desc">${r.summary || r.desc}</div>
+            </div>`).join('')) : '');
+  }
+
+  return scoreBadge;
+}
+
+// ══════════════════════════════════════
+// 渲染報告
+// ══════════════════════════════════════
+function renderReport(data) {
+  const { basic, life_scores, summary, personality, elements, ku_ma_hua, shishen, branch_relations, special_combos, health } = data;
+
+  // ── 基本資訊 ──
+  const name = basic.name || '匿名使用者';
+  document.getElementById('r-avatar').textContent = name[0] || '元';
+  document.getElementById('r-name').textContent = name + '　的能量命盤';
+
+  const pillars = basic.pillars;
+  const code = ['年柱','月柱','日柱','時柱'].map(p => pillars[p]['干支']).join(' ');
+  document.getElementById('r-code').textContent = basic.birthday + '　' + code;
+  document.getElementById('r-daymaster').textContent = basic.day_stem + ' 日主';
+  document.getElementById('r-sw').textContent = basic.strong_weak;
+
+  // ── 四柱 ──
+  const pillarLabels = { '年柱':'兒童時代', '月柱':'求學時代', '日柱':'創業時代', '時柱':'老人時代' };
+  document.getElementById('four-pillars').innerHTML = ['年柱','月柱','日柱','時柱'].map(p => {
+    const pl = pillars[p];
+    const stemColor = ELEM_COLOR[pl['五行干']] || '#f0ede6';
+    const branchColor = ELEM_COLOR[pl['五行支']] || '#c8a45a';
+    return `<div class="pillar-card">
+      <div class="pillar-type">${p}</div>
+      <div class="pillar-stem" style="color:${stemColor}">${pl['天干']}</div>
+      <div class="pillar-branch" style="color:${branchColor}">${pl['地支']}</div>
+      <div class="pillar-sub">${pillarLabels[p]}</div>
+    </div>`;
+  }).join('');
+
+  // ── 雷達圖 ──
+  document.getElementById('radar-chart').innerHTML = renderRadar(life_scores);
+
+  // ── 性格解析 ──
+  document.getElementById('summary-text').textContent = summary;
+  const p = personality;
+  document.getElementById('personality-section').innerHTML = `
+    <div class="personality-block" style="margin-top:16px">
+      <span class="personality-tag">外在人格</span>
+      <p style="font-family:var(--serif);font-size:15px;color:var(--text);margin:6px 0">${p.outer.title}</p>
+      <p class="analysis-text">${p.outer.desc}</p>
+      <p style="font-size:12px;color:var(--gold);margin-top:8px">✦ ${p.outer.advice}</p>
+    </div>
+    <div class="personality-block">
+      <span class="personality-tag">內在人格</span>
+      <p style="font-family:var(--serif);font-size:15px;color:var(--text);margin:6px 0">${p.inner.title}</p>
+      <p class="analysis-text">${p.inner.desc}</p>
+    </div>
+    <div class="personality-block" style="border-bottom:none;margin-bottom:0;padding-bottom:0">
+      <span class="personality-tag">能量狀態</span>
+      <p class="analysis-text" style="margin-top:6px">${p.strong_weak_note}</p>
+    </div>
+  `;
+
+  // ── 六面向：預設顯示「感情」，設定按鈕樣式 ──
+  const defaultDim = '感情';
+  const defaultBtn = document.querySelector(`.dim-btn[data-dim="${defaultDim}"]`);
+  if (defaultBtn) switchDim(defaultDim, defaultBtn);
+
+  // ── 五行 Pills ──
+  const elems = ['木','火','土','金','水'];
+  document.getElementById('elem-pills').innerHTML =
+    `<div class="elem-pills-row">` +
+    elems.map(e => {
+      const pct = elements.percent[e] || 0;
+      const color = ELEM_COLOR[e];
+      return `<div class="elem-pill" style="border-color:${color}33;background:${color}11">
+        <span class="elem-pill-char" style="color:${color}">${e}</span>
+        <span class="elem-pill-pct">${pct}%</span>
+      </div>`;
+    }).join('') +
+    `</div>`;
+  document.getElementById('elem-notes').innerHTML = (elements.notes || []).map(n =>
+    `<p class="elem-note">${n}</p>`
+  ).join('');
+
+  // ── Profile ──
+  document.getElementById('pr-avatar').textContent = name[0] || '元';
+  document.getElementById('pr-name').textContent = name;
+  document.getElementById('pr-bazi').textContent = code;
+}
+
+// ══════════════════════════════════════
+// 初始化
+// ══════════════════════════════════════
+document.addEventListener('DOMContentLoaded', () => {
+  initForm();
+});

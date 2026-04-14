@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>元氣頻譜 · 個人能量分析</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@300;400;500;700&family=DM+Mono:wght@400;500&family=Noto+Sans+TC:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+
+<div class="phone">
+
+  <!-- ═══ SPLASH ═══ -->
+  <div class="page active" id="page-splash">
+    <div class="splash-wrap">
+      <div class="splash-orb">
+        <div class="splash-inner"><span class="splash-char">元</span></div>
+      </div>
+      <p class="splash-title">元氣頻譜</p>
+      <p class="splash-sub">Personal Energy Analysis</p>
+      <button class="btn-primary" onclick="goTo('page-input')">開始分析</button>
+      <p class="splash-note">✦ 基於東方能量學與個人頻率科學</p>
+    </div>
+  </div>
+
+  <!-- ═══ INPUT ═══ -->
+  <div class="page" id="page-input">
+    <div class="page-header">
+      <button class="back-btn" onclick="goBack('page-splash')">←</button>
+      <span class="page-title">建立能量檔案</span>
+    </div>
+    <div class="scroll">
+      <div class="form-section">
+        <p class="section-eyebrow">Step 01</p>
+        <p class="section-heading">告訴我你的<br>出生資訊</p>
+        <p class="section-desc">我們將根據你出生時的天地能量頻率，建立專屬的個人能量圖譜</p>
+
+        <div class="field-group">
+          <span class="field-label">姓名（選填）</span>
+          <input type="text" id="inp-name" placeholder="輸入姓名">
+        </div>
+
+        <div class="field-group">
+          <span class="field-label">出生年月日</span>
+          <div class="field-row three">
+            <select id="inp-year"></select>
+            <select id="inp-month"></select>
+            <select id="inp-day"></select>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <span class="field-label">出生時辰</span>
+          <select id="inp-hour">
+            <option value="子">子時 23–01時</option>
+            <option value="丑">丑時 01–03時</option>
+            <option value="寅">寅時 03–05時</option>
+            <option value="卯">卯時 05–07時</option>
+            <option value="辰">辰時 07–09時</option>
+            <option value="巳">巳時 09–11時</option>
+            <option value="午" selected>午時 11–13時</option>
+            <option value="未">未時 13–15時</option>
+            <option value="申">申時 15–17時</option>
+            <option value="酉">酉時 17–19時</option>
+            <option value="戌">戌時 19–21時</option>
+            <option value="亥">亥時 21–23時</option>
+          </select>
+        </div>
+
+        <div class="field-group">
+          <span class="field-label">性別</span>
+          <div class="gender-row">
+            <button class="gender-btn active" id="gb-m" onclick="setGender('男')">♂ 男</button>
+            <button class="gender-btn" id="gb-f" onclick="setGender('女')">♀ 女</button>
+          </div>
+        </div>
+
+        <div class="info-box">
+          <p>✦ 出生時辰影響時柱能量，不確定可選午時，系統將以日柱為主要分析依據。所有資料僅在本機運算，不會上傳儲存。</p>
+        </div>
+
+        <button class="btn-primary full" id="btn-analyze" onclick="doAnalyze()">
+          解析我的能量頻率 →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ LOADING ═══ -->
+  <div class="page" id="page-loading">
+    <div class="loading-wrap">
+      <div class="loading-orb"></div>
+      <p class="loading-text">正在解析你的能量頻率...</p>
+      <p class="loading-sub">計算四柱八字 · 分析五行分佈</p>
+    </div>
+  </div>
+
+  <!-- ═══ REPORT ═══ -->
+  <div class="page" id="page-report">
+    <div class="scroll">
+      <!-- Hero -->
+      <div class="report-hero">
+        <div class="report-user">
+          <div class="avatar" id="r-avatar">元</div>
+          <div>
+            <div class="user-name" id="r-name">—</div>
+            <div class="user-code" id="r-code">—</div>
+            <div style="margin-top:6px">
+              <span class="daymaster-badge" id="r-daymaster">— 日主</span>
+              <span class="sw-badge" id="r-sw">—</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 四柱 -->
+        <div class="four-pillars" id="four-pillars"></div>
+      </div>
+
+      <!-- 先天能量格局雷達 -->
+      <div class="card">
+        <p class="card-title">先天能量格局</p>
+        <div id="radar-chart"></div>
+        <p class="radar-caption">反映先天各面向能量強弱，是你一生的底層設定</p>
+      </div>
+
+      <!-- 性格解析 -->
+      <div class="card">
+        <p class="card-title">性格解析</p>
+        <p class="summary-text" id="summary-text"></p>
+        <div id="personality-section"></div>
+      </div>
+
+      <!-- 六面向 -->
+      <div class="dim-selector-wrap">
+        <div class="dim-selector">
+          <button class="dim-btn active" data-dim="感情" onclick="switchDim('感情',this)">感情</button>
+          <button class="dim-btn" data-dim="事業" onclick="switchDim('事業',this)">事業</button>
+          <button class="dim-btn" data-dim="金錢" onclick="switchDim('金錢',this)">金錢</button>
+          <button class="dim-btn" data-dim="健康" onclick="switchDim('健康',this)">健康</button>
+          <button class="dim-btn" data-dim="人際" onclick="switchDim('人際',this)">人際</button>
+          <button class="dim-btn" data-dim="家庭" onclick="switchDim('家庭',this)">家庭</button>
+        </div>
+      </div>
+      <div class="card dim-detail-card" id="dim-detail-card">
+        <p class="card-title" id="dim-detail-title">感情</p>
+        <div id="dim-detail"></div>
+      </div>
+
+      <!-- 五行 -->
+      <div class="card">
+        <p class="card-title">五行頻率分佈</p>
+        <div id="elem-pills"></div>
+        <div id="elem-notes"></div>
+      </div>
+
+      <!-- 預約 -->
+      <div class="lock-overlay">
+        <div class="lock-icon">🔒</div>
+        <p class="lock-title">深度格局分析</p>
+        <p class="lock-desc">包含特殊格局判斷、大運走勢等進階解讀，需預約老師進行人工解析</p>
+        <button class="btn-outline-gold">預約深度解析</button>
+      </div>
+
+      <div style="height:100px"></div>
+    </div>
+
+    <!-- Bottom Nav -->
+    <div class="bottom-nav">
+      <div class="nav-item active" onclick="switchTab('page-report', this)">
+        <div class="nav-icon">◈</div><div class="nav-label">命盤</div>
+      </div>
+      <div class="nav-item" onclick="switchTab('page-profile', this)">
+        <div class="nav-icon">◉</div><div class="nav-label">我的</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ PROFILE ═══ -->
+  <div class="page" id="page-profile">
+    <div class="scroll">
+      <div class="profile-hero">
+        <div class="profile-avatar-lg" id="pr-avatar">元</div>
+        <p class="profile-name" id="pr-name">—</p>
+        <p class="profile-bazi" id="pr-bazi">—</p>
+      </div>
+
+      <div style="height:16px"></div>
+
+      <div class="consult-banner">
+        <p class="consult-title">✦ 預約深度解析</p>
+        <p class="consult-desc">特殊格局、大運流年交叉分析、感情財運深度解讀，需由老師人工解析。</p>
+        <button class="btn-outline-gold">預約諮詢時段</button>
+      </div>
+
+      <div class="setting-group">
+        <p class="setting-group-label">我的資料</p>
+        <div class="setting-item" onclick="goBack('page-input')">
+          <div class="setting-left"><span class="setting-icon">✎</span><span class="setting-label">編輯出生資訊</span></div>
+          <span class="setting-right">›</span>
+        </div>
+      </div>
+
+      <div style="height:100px"></div>
+    </div>
+
+    <div class="bottom-nav">
+      <div class="nav-item" onclick="switchTab('page-report', this)">
+        <div class="nav-icon">◈</div><div class="nav-label">命盤</div>
+      </div>
+      <div class="nav-item active" onclick="switchTab('page-profile', this)">
+        <div class="nav-icon">◉</div><div class="nav-label">我的</div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /phone -->
+
+<script src="/static/js/main.js"></script>
+</body>
+</html>
