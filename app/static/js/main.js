@@ -93,23 +93,26 @@ async function doAnalyze() {
 }
 
 // ══════════════════════════════════════
-// 五行顏色
+// 五行顏色（多巴胺粉彩系）
 // ══════════════════════════════════════
 const ELEM_COLOR = {
-  '木': '#52c46a', '火': '#ff6b6b',
-  '土': '#c8a45a', '金': '#e8c87a', '水': '#4ecdc4'
+  '木': '#7ddbb0',  // 薄荷
+  '火': '#ff9578',  // 粉橘
+  '土': '#ffcd70',  // 暖黃
+  '金': '#ffe7a0',  // 奶油
+  '水': '#8acaff',  // 粉藍
 };
 
 // ══════════════════════════════════════
 // 人生面向雷達圖（6 軸）
 // ══════════════════════════════════════
 const LIFE_DIM_COLOR = {
-  '感情': '#ff8fa3',
-  '事業': '#4ecdc4',
-  '金錢': '#e8c87a',
-  '健康': '#52c46a',
-  '人際': '#b39ddb',
-  '家庭': '#64b5f6',
+  '感情': '#ff7fb0',  // 粉紅
+  '事業': '#6cc1ff',  // 粉藍
+  '金錢': '#ffcd56',  // 粉黃
+  '健康': '#79dfa9',  // 薄荷
+  '人際': '#c4adf8',  // 粉紫
+  '家庭': '#ffa682',  // 粉橘
 };
 
 function renderRadar(lifeScores) {
@@ -125,22 +128,30 @@ function renderRadar(lifeScores) {
   // 背景網格
   const grids = [0.33, 0.66, 1.0].map((level, li) => {
     const pts = angles.map(a => pt(a, r * level));
-    const opacity = [0.10, 0.16, 0.28][li];
-    return `<polygon points="${poly(pts)}" fill="none" stroke="rgba(200,164,90,${opacity})" stroke-width="1"/>`;
+    const opacity = [0.18, 0.28, 0.45][li];
+    return `<polygon points="${poly(pts)}" fill="none" stroke="rgba(255,158,199,${opacity})" stroke-width="1.2"/>`;
   }).join('');
 
   // 軸線
   const axes = angles.map(a => {
     const [x2, y2] = pt(a, r);
-    return `<line x1="${cx}" y1="${cy}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="rgba(200,164,90,0.12)" stroke-width="1"/>`;
+    return `<line x1="${cx}" y1="${cy}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="rgba(196,173,248,0.3)" stroke-width="1"/>`;
   }).join('');
 
-  // 資料多邊形
+  // 資料多邊形（粉紅→粉藍漸層）
   const vals = dims.map(d => Math.max((lifeScores[d] || 50) / 100, 0.06));
   const dataPts = angles.map((a, i) => pt(a, r * vals[i]));
-  const dataArea = `<polygon points="${poly(dataPts)}"
-    fill="rgba(200,164,90,0.10)" stroke="rgba(200,164,90,0.50)"
-    stroke-width="1.5" stroke-linejoin="round"/>`;
+  const dataArea = `
+    <defs>
+      <linearGradient id="radar-grad" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#ff7fb0" stop-opacity="0.4"/>
+        <stop offset="50%" stop-color="#ffcd56" stop-opacity="0.35"/>
+        <stop offset="100%" stop-color="#6cc1ff" stop-opacity="0.4"/>
+      </linearGradient>
+    </defs>
+    <polygon points="${poly(dataPts)}"
+      fill="url(#radar-grad)" stroke="#ff7fb0"
+      stroke-width="2" stroke-linejoin="round"/>`;
 
   // 節點（各面向顏色）
   const dots = dataPts.map((p, i) =>
@@ -327,8 +338,8 @@ function renderReport(data) {
   const pillarLabels = { '年柱':'兒童時代', '月柱':'求學時代', '日柱':'創業時代', '時柱':'老人時代' };
   document.getElementById('four-pillars').innerHTML = ['年柱','月柱','日柱','時柱'].map(p => {
     const pl = pillars[p];
-    const stemColor = ELEM_COLOR[pl['五行干']] || '#f0ede6';
-    const branchColor = ELEM_COLOR[pl['五行支']] || '#c8a45a';
+    const stemColor = ELEM_COLOR[pl['五行干']] || '#3a3560';
+    const branchColor = ELEM_COLOR[pl['五行支']] || '#ff7fb0';
     return `<div class="pillar-card">
       <div class="pillar-type">${p}</div>
       <div class="pillar-stem" style="color:${stemColor}">${pl['天干']}</div>
