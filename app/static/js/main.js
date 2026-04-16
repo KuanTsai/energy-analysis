@@ -93,23 +93,26 @@ async function doAnalyze() {
 }
 
 // ══════════════════════════════════════
-// 五行顏色
+// 五行顏色（多巴胺粉彩系）
 // ══════════════════════════════════════
 const ELEM_COLOR = {
-  '木': '#52c46a', '火': '#ff6b6b',
-  '土': '#c8a45a', '金': '#e8c87a', '水': '#4ecdc4'
+  '木': '#7ddbb0',  // 薄荷
+  '火': '#ff9578',  // 粉橘
+  '土': '#ffcd70',  // 暖黃
+  '金': '#ffe7a0',  // 奶油
+  '水': '#8acaff',  // 粉藍
 };
 
 // ══════════════════════════════════════
 // 人生面向雷達圖（6 軸）
 // ══════════════════════════════════════
 const LIFE_DIM_COLOR = {
-  '感情': '#ff8fa3',
-  '事業': '#4ecdc4',
-  '金錢': '#e8c87a',
-  '健康': '#52c46a',
-  '人際': '#b39ddb',
-  '家庭': '#64b5f6',
+  '感情': '#ff7fb0',  // 粉紅
+  '事業': '#6cc1ff',  // 粉藍
+  '金錢': '#ffcd56',  // 粉黃
+  '健康': '#79dfa9',  // 薄荷
+  '人際': '#c4adf8',  // 粉紫
+  '家庭': '#ffa682',  // 粉橘
 };
 
 function renderRadar(lifeScores) {
@@ -125,22 +128,30 @@ function renderRadar(lifeScores) {
   // 背景網格
   const grids = [0.33, 0.66, 1.0].map((level, li) => {
     const pts = angles.map(a => pt(a, r * level));
-    const opacity = [0.10, 0.16, 0.28][li];
-    return `<polygon points="${poly(pts)}" fill="none" stroke="rgba(200,164,90,${opacity})" stroke-width="1"/>`;
+    const opacity = [0.18, 0.28, 0.45][li];
+    return `<polygon points="${poly(pts)}" fill="none" stroke="rgba(255,158,199,${opacity})" stroke-width="1.2"/>`;
   }).join('');
 
   // 軸線
   const axes = angles.map(a => {
     const [x2, y2] = pt(a, r);
-    return `<line x1="${cx}" y1="${cy}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="rgba(200,164,90,0.12)" stroke-width="1"/>`;
+    return `<line x1="${cx}" y1="${cy}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="rgba(196,173,248,0.3)" stroke-width="1"/>`;
   }).join('');
 
-  // 資料多邊形
+  // 資料多邊形（粉紅→粉藍漸層）
   const vals = dims.map(d => Math.max((lifeScores[d] || 50) / 100, 0.06));
   const dataPts = angles.map((a, i) => pt(a, r * vals[i]));
-  const dataArea = `<polygon points="${poly(dataPts)}"
-    fill="rgba(200,164,90,0.10)" stroke="rgba(200,164,90,0.50)"
-    stroke-width="1.5" stroke-linejoin="round"/>`;
+  const dataArea = `
+    <defs>
+      <linearGradient id="radar-grad" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#ff7fb0" stop-opacity="0.4"/>
+        <stop offset="50%" stop-color="#ffcd56" stop-opacity="0.35"/>
+        <stop offset="100%" stop-color="#6cc1ff" stop-opacity="0.4"/>
+      </linearGradient>
+    </defs>
+    <polygon points="${poly(dataPts)}"
+      fill="url(#radar-grad)" stroke="#ff7fb0"
+      stroke-width="2" stroke-linejoin="round"/>`;
 
   // 節點（各面向顏色）
   const dots = dataPts.map((p, i) =>
@@ -257,7 +268,7 @@ function renderDimContent(dim, data) {
       + (money_combos.length ? block('⚠ 注意事項',
           money_combos.map(c =>
             `<p class="analysis-text" style="margin-bottom:6px">
-              <strong style="color:var(--coral)">${c.name}</strong> — ${c.warning}
+              <strong style="color:var(--coral)">${c.friendly_name || ''}</strong> — ${c.warning}
             </p>`).join(''), 'var(--coral)') : '');
   }
 
@@ -281,7 +292,7 @@ function renderDimContent(dim, data) {
       + (rels.length ? block('人際能量關係',
           rels.map(r => `
             <div class="relation-block">
-              <div class="relation-type">${r.type}${r.people ? ' · ' + r.people.join(' × ') : ''}</div>
+              <div class="relation-type">${r.friendly_type || ''}${r.people ? ' · ' + r.people.join(' × ') : ''}</div>
               <div class="relation-desc">${r.summary || r.desc}</div>
             </div>`).join('')) : '');
   }
@@ -298,7 +309,7 @@ function renderDimContent(dim, data) {
       + (fam_rels.length ? block('家庭能量關係',
           fam_rels.map(r => `
             <div class="relation-block">
-              <div class="relation-type">${r.type}${r.people ? ' · ' + r.people.join(' × ') : ''}</div>
+              <div class="relation-type">${r.friendly_type || ''}${r.people ? ' · ' + r.people.join(' × ') : ''}</div>
               <div class="relation-desc">${r.summary || r.desc}</div>
             </div>`).join('')) : '');
   }
@@ -320,15 +331,15 @@ function renderReport(data) {
   const pillars = basic.pillars;
   const code = ['年柱','月柱','日柱','時柱'].map(p => pillars[p]['干支']).join(' ');
   document.getElementById('r-code').textContent = basic.birthday + '　' + code;
-  document.getElementById('r-daymaster').textContent = basic.day_stem + ' 日主';
-  document.getElementById('r-sw').textContent = basic.strong_weak;
+  document.getElementById('r-daymaster').textContent = basic.day_stem_label || '核心能量';
+  document.getElementById('r-sw').textContent = basic.strong_weak_label || '—';
 
   // ── 四柱 ──
   const pillarLabels = { '年柱':'兒童時代', '月柱':'求學時代', '日柱':'創業時代', '時柱':'老人時代' };
   document.getElementById('four-pillars').innerHTML = ['年柱','月柱','日柱','時柱'].map(p => {
     const pl = pillars[p];
-    const stemColor = ELEM_COLOR[pl['五行干']] || '#f0ede6';
-    const branchColor = ELEM_COLOR[pl['五行支']] || '#c8a45a';
+    const stemColor = ELEM_COLOR[pl['五行干']] || '#3a3560';
+    const branchColor = ELEM_COLOR[pl['五行支']] || '#ff7fb0';
     return `<div class="pillar-card">
       <div class="pillar-type">${p}</div>
       <div class="pillar-stem" style="color:${stemColor}">${pl['天干']}</div>
@@ -383,10 +394,73 @@ function renderReport(data) {
     `<p class="elem-note">${n}</p>`
   ).join('');
 
+  // ── 流年運勢 ──
+  if (data.liunian) renderLiunian(data.liunian);
+
   // ── Profile ──
   document.getElementById('pr-avatar').textContent = name[0] || '元';
   document.getElementById('pr-name').textContent = name;
   document.getElementById('pr-bazi').textContent = code;
+}
+
+// ══════════════════════════════════════
+// 流年運勢（今年能量 + 近 5 年走勢）
+// ══════════════════════════════════════
+function renderLiunian(liunian) {
+  const cur = liunian.current;
+  const curEl = document.getElementById('liunian-current');
+  if (cur && curEl) {
+    const fields = [
+      ['整體', cur.overall],
+      ['感情', cur.love],
+      ['事業', cur.career],
+      ['金錢', cur.money],
+      ['健康', cur.health],
+      ['家庭', cur.family],
+    ].filter(([_, v]) => v);
+
+    const fieldsHtml = fields.map(([k, v]) =>
+      `<div class="liunian-field">
+        <span class="liunian-field-label">${k}</span>
+        <span class="liunian-field-text">${v}</span>
+      </div>`
+    ).join('');
+
+    const combosHtml = (cur.new_combos || []).map(c =>
+      `<div class="liunian-combo-warning">
+        <strong>${c.friendly_name}</strong>
+        <span>${c.warning}</span>
+      </div>`
+    ).join('');
+
+    curEl.innerHTML = `
+      <div class="liunian-hero">
+        <div class="liunian-hero-top">
+          <span class="liunian-year">${cur.year}</span>
+          <span class="liunian-gz">${cur.gz}</span>
+        </div>
+        <div class="liunian-stars">${cur.stars} <span class="liunian-star-desc">${cur.star_desc}</span></div>
+        <div class="liunian-label">${cur.friendly_label}</div>
+      </div>
+      <div class="liunian-fields">${fieldsHtml}</div>
+      ${combosHtml ? `<div class="liunian-combos">${combosHtml}</div>` : ''}
+    `;
+  }
+
+  const previewEl = document.getElementById('liunian-preview');
+  if (previewEl && liunian.preview) {
+    previewEl.innerHTML = `<div class="liunian-preview-row">` +
+      liunian.preview.map(p => `
+        <div class="liunian-preview-item">
+          <div class="liunian-preview-year">${p.year}</div>
+          <div class="liunian-preview-gz">${p.gz}</div>
+          <div class="liunian-preview-stars">${p.stars}</div>
+          <div class="liunian-preview-label">${p.friendly_label}</div>
+          <div class="liunian-preview-overall">${p.overall}</div>
+        </div>
+      `).join('') +
+      `</div>`;
+  }
 }
 
 // ══════════════════════════════════════

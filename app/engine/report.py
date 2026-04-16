@@ -1,13 +1,16 @@
-from app.engine.paipan import paipan, paipan_simple, get_shishen, ELEM_RELATIONS, STEM_ELEM
+import datetime
+from app.engine.paipan import paipan, paipan_simple, get_shishen, ELEM_RELATIONS, STEM_ELEM, get_liunian
 from app.knowledge.base import (
     DAYMASTER_DESC, MONTH_BRANCH_DESC,
     KU_DESC, MA_DESC, HUA_DESC,
-    SHISHEN_DESC, LIUNIAN_BASE_SCORE,
+    SHISHEN_DESC, LIUNIAN_BASE_SCORE, LIUNIAN_DESC,
     LOVE_LABEL_FOR_ME, LOVE_LABEL_FOR_HIM,
     FRIEND_LABEL_FOR_ME, FAMILY_LABEL_FOR_ME,
     LIUHE_DESC, LIUCHONG_DESC, LIUHAI_DESC,
     SANHE_JU_DESC, ZIXING_DESC,
-    PILLAR_COMBOS, calc_star_rating
+    PILLAR_COMBOS, calc_star_rating,
+    SHISHEN_FRIENDLY, BRANCH_RELATION_FRIENDLY,
+    STRONG_WEAK_FRIENDLY,
 )
 
 # 柱位順序
@@ -20,6 +23,7 @@ def generate_report(year, month, day, shichen, gender, name=''):
     """生成完整命盤報告"""
     data = paipan(year, month, day, shichen, gender, name)
 
+    today_year = datetime.date.today().year
     report = {
         'basic': _basic_info(data),
         'life_scores': _life_scores(data),
@@ -31,9 +35,72 @@ def generate_report(year, month, day, shichen, gender, name=''):
         'branch_relations': _branch_relations(data),
         'special_combos': data['特殊組合'],
         'health': _health(data),
+        'liunian': {
+            'current': _liunian(data, today_year),
+            'preview': _liunian_preview(data, today_year, 5),
+        },
         'raw': data,
     }
     return report
+
+
+# ══════════════════════════════════════
+# 流年運勢組裝（PRD §4.4, §5.4）
+# ══════════════════════════════════════
+def _liunian(data, target_year):
+    """組裝指定年的流年完整卡片資料"""
+    day_stem = data['日主']
+    is_strong = (data['身強身弱'] == '身強')
+    base_ss = [s for s in [
+        data['十神'].get('年柱'),
+        data['十神'].get('月柱'),
+        data['十神'].get('時柱'),
+    ] if s]
+
+    ln = get_liunian(target_year, day_stem, base_ss, is_strong)
+    ss = ln['shishen']
+    desc = LIUNIAN_DESC.get(ss, {})
+    rating = calc_star_rating(
+        ss,
+        is_strong,
+        [c['name'] for c in ln['new_combos']],
+        ln['is_good_luck'],
+    )
+
+    return {
+        'year': ln['year'],
+        'gz': ln['gz'],
+        'friendly_label': SHISHEN_FRIENDLY.get(ss, ''),
+        'stars': rating['stars'],
+        'score': rating['score'],
+        'star_desc': rating['desc'],
+        'overall': desc.get('overall', ''),
+        'love':    desc.get('love', ''),
+        'career':  desc.get('career', ''),
+        'health':  desc.get('health', ''),
+        'money':   desc.get('money', ''),
+        'family':  desc.get('family', ''),
+        'new_combos': [
+            {'friendly_name': c.get('friendly_name', ''), 'warning': c.get('warning', '')}
+            for c in ln['new_combos']
+        ],
+    }
+
+
+def _liunian_preview(data, start_year, count=5):
+    """近 count 年精簡卡片（橫向 scroll 用）"""
+    items = []
+    for y in range(start_year, start_year + count):
+        full = _liunian(data, y)
+        items.append({
+            'year': full['year'],
+            'gz': full['gz'],
+            'stars': full['stars'],
+            'score': full['score'],
+            'overall': full['overall'],
+            'friendly_label': full['friendly_label'],
+        })
+    return items
 
 
 def _life_scores(data):
@@ -152,32 +219,39 @@ def _life_scores(data):
     }
 
 def _basic_info(data):
+    dm = data['日主']
+    dm_symbol = DAYMASTER_DESC.get(dm, {}).get('symbol', '')
+    sw = data['身強身弱']
     return {
         'name': data['name'],
         'gender': data['gender'],
         'birthday': data['birthday'],
         'shichen': data['shichen'],
-        'day_stem': data['日主'],
-        'strong_weak': data['身強身弱'],
+        'day_stem': dm,
+        'strong_weak': sw,
+        # ── 友善顯示欄位（前端用；不含八字術語）──
+        'day_stem_label': f"{dm_symbol}系 · 核心能量" if dm_symbol else '核心能量',
+        'strong_weak_label': STRONG_WEAK_FRIENDLY.get(sw, sw),
         'pillars': data['四柱'],
     }
 
 def _summary(data):
-    """綜合總覽"""
+    """綜合總覽（白話化，不出現八字術語）"""
     dm = data['日主']
     dm_info = DAYMASTER_DESC.get(dm, {})
     mb = data['四柱']['月柱']['地支']
     mb_info = MONTH_BRANCH_DESC.get(mb, {})
     sw = data['身強身弱']
+    sw_label = STRONG_WEAK_FRIENDLY.get(sw, sw)
     kmh = data['庫馬花']
 
     text = (
-        f"你的核心能量來自「{dm}」日主，{dm_info.get('desc', '')} "
+        f"你的核心能量像「{dm_info.get('symbol', '')}」，{dm_info.get('desc', '')} "
         f"內在個性則像「{mb_info.get('symbol', '')}」，{mb_info.get('desc', '')} "
-        f"在行動力上，你有{kmh['馬']}個馬，{MA_DESC.get(kmh['馬'], '')}；"
-        f"人際緣分上，你有{kmh['花']}個花，{HUA_DESC.get(kmh['花'], '')}；"
-        f"理財能力上，你有{kmh['庫']}個庫，{KU_DESC.get(kmh['庫'], '')}。"
-        f"整體能量狀態為「{sw}」。"
+        f"在行動力上，你的頻率有 {kmh['馬']} 段波動，{MA_DESC.get(kmh['馬'], '')}；"
+        f"人際緣分上，有 {kmh['花']} 段共鳴，{HUA_DESC.get(kmh['花'], '')}；"
+        f"理財能力上，有 {kmh['庫']} 段沉澱，{KU_DESC.get(kmh['庫'], '')}。"
+        f"整體能量狀態為「{sw_label}」。"
     )
     return text
 
@@ -206,7 +280,8 @@ def _personality(data):
             'desc': mb_info.get('desc', ''),
         },
         'strong_weak': sw,
-        'strong_weak_note': '你的能量場較強，做事有氣場，但要注意不要讓貴人溜走' if sw == '身強' else '你的能量場較柔，更容易得到貴人幫助，善用這個優勢',
+        'strong_weak_label': STRONG_WEAK_FRIENDLY.get(sw, sw),
+        'strong_weak_note': '你的能量場較強勢，做事自帶氣場，但要注意不要讓貴人溜走' if sw == '身強' else '你的能量場較柔韌，更容易得到貴人幫助，善用這個優勢',
     }
 
 def _elements(data):
@@ -260,6 +335,7 @@ def _shishen(data):
         desc = SHISHEN_DESC.get(shishen, {})
         result[pillar] = {
             'shishen': shishen,
+            'friendly_label': SHISHEN_FRIENDLY.get(shishen, ''),
             'period': pillar_names.get(pillar, ''),
             'core': desc.get('core', ''),
             'money': desc.get('money', ''),
@@ -270,18 +346,18 @@ def _shishen(data):
             'advice': desc.get('advice', ''),
         }
 
-        # 身強身弱交叉影響
+        # 能量強弱交叉影響（白話化，不出現「身強/身弱/十神名」）
         cross_note = ''
         if shishen == '正財':
-            cross_note = '身強的你很會賺錢' if is_strong else '注意賺錢了卻花不到，要提早規劃'
+            cross_note = '能量強勢的你很會賺錢，進帳穩定' if is_strong else '注意賺了錢卻花不到，要提早規劃'
         elif shishen == '正印':
-            cross_note = '身強的你容易把貴人推開，要學會接受幫助' if is_strong else '身弱的你貴人運很好，想做什麼都有人幫'
+            cross_note = '能量強勢的你容易把貴人推開，要學會接受幫助' if is_strong else '能量柔韌的你貴人運很好，想做什麼都有人幫'
         elif shishen == '偏印':
-            cross_note = '身強的你一定會有小人，要小心' if is_strong else '身弱的你小人跟貴人各半，要懂得分辨'
+            cross_note = '能量強勢的你一定會有小人，要多留意' if is_strong else '能量柔韌的你小人跟貴人各半，要懂得分辨'
         elif shishen == '七殺':
-            cross_note = '' if is_strong else '身弱帶七殺容易犯小人，要特別注意'
+            cross_note = '' if is_strong else '能量柔韌又遇到規範挑戰，容易犯小人，要特別注意'
         elif shishen == '正官':
-            cross_note = '身強的你能撐起正官的氣場，事業運強' if is_strong else '身弱的你較難撐起正官氣場，身體也要注意'
+            cross_note = '能量強勢的你能撐起規範場合的氣場，事業運強' if is_strong else '能量柔韌的你較難撐起正式場合的氣場，身體也要注意'
 
         if cross_note:
             result[pillar]['cross_note'] = cross_note
@@ -308,6 +384,7 @@ def _branch_relations(data):
         if rel_type == '自刑':
             results.append({
                 'type': '自刑',
+                'friendly_type': BRANCH_RELATION_FRIENDLY.get('自刑', '內耗警訊'),
                 'desc': ZIXING_DESC,
             })
             continue
@@ -336,6 +413,7 @@ def _branch_relations(data):
 
         results.append({
             'type': rel_type,
+            'friendly_type': BRANCH_RELATION_FRIENDLY.get(rel_type, rel_type),
             'branches': branches,
             'pillars': (p1, p2),
             'people': people,
@@ -358,10 +436,11 @@ def _health(data):
         'congenital_body': dm_info.get('body', ''),
         'acquired_organ': mb_info.get('organ', ''),
         'strong_weak': sw,
+        'strong_weak_label': STRONG_WEAK_FRIENDLY.get(sw, sw),
         'desc': (
             f"先天需要注意「{dm_info.get('organ', '')}」與「{dm_info.get('body', '')}」部位，"
             f"後天需要留意「{mb_info.get('organ', '')}」的保養。"
-            f"{'身強的你體力較好，但不代表可以過度消耗。' if sw == '身強' else '身弱的你體力較弱，更需要注意作息與保養。'}"
+            f"{'能量強勢的你體力較好，但不代表可以過度消耗。' if sw == '身強' else '能量柔韌的你體力較弱，更需要注意作息與保養。'}"
         )
     }
 
