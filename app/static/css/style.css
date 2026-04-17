@@ -629,9 +629,16 @@ select:focus,input:focus{outline:none;border-color:var(--gold);background:#fff;b
   flex:0 0 auto;width:140px;
   padding:14px;border-radius:16px;
   background:linear-gradient(180deg,#fff,var(--bg3));
-  border:1px solid var(--border);
+  border:1.5px solid var(--border);
   display:flex;flex-direction:column;gap:4px;
   box-shadow:0 6px 16px rgba(255,158,199,0.12);
+  cursor:pointer;transition:all 0.2s;
+}
+.liunian-preview-item:active{transform:scale(0.97)}
+.liunian-preview-item.active{
+  border-color:var(--gold);
+  background:linear-gradient(135deg,rgba(255,158,199,0.15),rgba(169,219,255,0.12));
+  box-shadow:0 8px 20px rgba(255,158,199,0.25);
 }
 .liunian-preview-year{
   font-family:var(--mono);font-size:17px;font-weight:500;color:var(--gold);
@@ -710,4 +717,25 @@ select:focus,input:focus{outline:none;border-color:var(--gold);background:#fff;b
 }
 .rel-card-desc{
   font-size:14px;color:var(--text);line-height:2.0;
+}
+
+/* ── 流年展開詳細 ── */
+#liunian-year-detail{
+  max-height:0;overflow:hidden;
+  transition:max-height 0.35s ease,opacity 0.3s ease,margin-top 0.3s ease;
+  opacity:0;margin-top:0;
+}
+#liunian-year-detail.liunian-year-detail-open{
+  max-height:900px;opacity:1;margin-top:16px;
+}
+.liunian-year-detail-inner{
+  padding-top:16px;
+  border-top:1.5px dashed var(--border);
+  display:flex;flex-direction:column;gap:0;
+  animation:fadeUp 0.35s ease-out both;
+}
+.liunian-year-detail-header{
+  display:flex;align-items:baseline;
+  gap:4px;margin-bottom:10px;
+  flex-wrap:wrap;
 }

@@ -456,8 +456,8 @@ function renderLiunian(liunian) {
   const previewEl = document.getElementById('liunian-preview');
   if (previewEl && liunian.preview) {
     previewEl.innerHTML = `<div class="liunian-preview-row">` +
-      liunian.preview.map(p => `
-        <div class="liunian-preview-item">
+      liunian.preview.map((p, idx) => `
+        <div class="liunian-preview-item" onclick="expandLiunianYear(${idx})" data-year-idx="${idx}">
           <div class="liunian-preview-year">${p.year}</div>
           <div class="liunian-preview-gz">${p.gz}</div>
           <div class="liunian-preview-stars">${p.stars}</div>
@@ -467,6 +467,74 @@ function renderLiunian(liunian) {
       `).join('') +
       `</div>`;
   }
+
+  // 預設展開今年（index 0）
+  expandLiunianYear(0);
+}
+
+let _liunianExpandedIdx = -1;
+
+function expandLiunianYear(idx) {
+  const preview = STATE.reportData?.liunian?.preview;
+  if (!preview || !preview[idx]) return;
+
+  const detailEl = document.getElementById('liunian-year-detail');
+  if (!detailEl) return;
+
+  // 若點同一格則收合
+  if (_liunianExpandedIdx === idx) {
+    _liunianExpandedIdx = -1;
+    detailEl.classList.remove('liunian-year-detail-open');
+    document.querySelectorAll('.liunian-preview-item').forEach(el => el.classList.remove('active'));
+    setTimeout(() => { detailEl.innerHTML = ''; }, 280);
+    return;
+  }
+  _liunianExpandedIdx = idx;
+
+  // 更新 active 樣式
+  document.querySelectorAll('.liunian-preview-item').forEach((el, i) => {
+    el.classList.toggle('active', i === idx);
+  });
+
+  const p = preview[idx];
+  const fields = [
+    ['整體', p.overall],
+    ['感情', p.love],
+    ['事業', p.career],
+    ['金錢', p.money],
+    ['健康', p.health],
+    ['家庭', p.family],
+  ].filter(([_, v]) => v);
+
+  const combosHtml = (p.new_combos || []).map(c =>
+    `<div class="liunian-combo-warning">
+      <strong>${c.friendly_name}</strong>
+      <span>${c.warning}</span>
+    </div>`
+  ).join('');
+
+  detailEl.innerHTML = `
+    <div class="liunian-year-detail-inner">
+      <div class="liunian-year-detail-header">
+        <span class="liunian-year">${p.year}</span>
+        <span class="liunian-gz" style="font-size:16px;margin-left:8px">${p.gz}</span>
+        <span style="flex:1"></span>
+        <span class="liunian-stars" style="font-size:14px">${p.stars}</span>
+        <span class="liunian-star-desc">${p.star_desc}</span>
+      </div>
+      <div class="liunian-label" style="margin-bottom:12px;align-self:flex-start">${p.friendly_label}</div>
+      <div class="liunian-fields">
+        ${fields.map(([k, v]) =>
+          `<div class="liunian-field">
+            <span class="liunian-field-label">${k}</span>
+            <span class="liunian-field-text">${v}</span>
+          </div>`
+        ).join('')}
+      </div>
+      ${combosHtml ? `<div class="liunian-combos" style="margin-top:12px">${combosHtml}</div>` : ''}
+    </div>`;
+
+  requestAnimationFrame(() => detailEl.classList.add('liunian-year-detail-open'));
 }
 
 // ══════════════════════════════════════

@@ -98,19 +98,8 @@ def _liunian(data, target_year):
 
 
 def _liunian_preview(data, start_year, count=5):
-    """近 count 年精簡卡片（橫向 scroll 用）"""
-    items = []
-    for y in range(start_year, start_year + count):
-        full = _liunian(data, y)
-        items.append({
-            'year': full['year'],
-            'gz': full['gz'],
-            'stars': full['stars'],
-            'score': full['score'],
-            'overall': full['overall'],
-            'friendly_label': full['friendly_label'],
-        })
-    return items
+    """近 count 年完整資料（前端 preview + 點擊展開共用同一份）"""
+    return [_liunian(data, y) for y in range(start_year, start_year + count)]
 
 
 def _life_scores(data):
