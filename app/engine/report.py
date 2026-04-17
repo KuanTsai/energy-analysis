@@ -19,6 +19,16 @@ PILLAR_BRANCH_KEY = {
     '年支': '年柱', '月支': '月柱', '日支': '日柱', '時支': '時柱'
 }
 
+# 柱位配對 → 影響面向 + 情境說明
+PILLAR_PAIR_CONTEXT = {
+    ('年支', '月支'): {'dims': ['家庭'], 'story': '你的長輩與你自身'},
+    ('年支', '日支'): {'dims': ['家庭', '感情'], 'story': '你的長輩與你的另一半'},
+    ('年支', '時支'): {'dims': ['家庭', '人際'], 'story': '你的長輩與你的友人'},
+    ('月支', '日支'): {'dims': ['感情'], 'story': '你自身與你的另一半'},
+    ('月支', '時支'): {'dims': ['人際'], 'story': '你自身與你的友人'},
+    ('日支', '時支'): {'dims': ['感情', '人際'], 'story': '你的另一半與你的友人'},
+}
+
 def generate_report(year, month, day, shichen, gender, name=''):
     """生成完整命盤報告"""
     data = paipan(year, month, day, shichen, gender, name)
@@ -385,7 +395,10 @@ def _branch_relations(data):
             results.append({
                 'type': '自刑',
                 'friendly_type': BRANCH_RELATION_FRIENDLY.get('自刑', '內耗警訊'),
+                'dims': ['健康', '人際'],
+                'story': '',
                 'desc': ZIXING_DESC,
+                'summary': ZIXING_DESC,
             })
             continue
 
@@ -411,14 +424,31 @@ def _branch_relations(data):
         else:
             rel_desc = ''
 
+        pair_ctx = PILLAR_PAIR_CONTEXT.get(combo_key, {})
+        dims = pair_ctx.get('dims', [])
+        story = pair_ctx.get('story', '')
+
+        # 根據關係類型組情境句
+        rel_qualifier = {
+            '六合': '天生有緣，',
+            '六衝': '能量對沖，',
+            '六害': '能量消耗，',
+            '三合': '頻率共鳴，',
+            '半合': '半途共鳴，',
+        }.get(rel_type, '')
+
+        summary = f"{story}：{rel_qualifier}{rel_desc}" if story else rel_desc
+
         results.append({
             'type': rel_type,
             'friendly_type': BRANCH_RELATION_FRIENDLY.get(rel_type, rel_type),
             'branches': branches,
             'pillars': (p1, p2),
             'people': people,
+            'dims': dims,
+            'story': story,
             'desc': rel_desc,
-            'summary': f"你與{people[1]}之間{rel_desc}" if people[1] else rel_desc,
+            'summary': summary,
         })
 
     return results

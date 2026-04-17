@@ -206,6 +206,19 @@ function switchDim(dim, btnEl) {
     renderDimContent(dim, STATE.reportData);
 }
 
+function relBlock(r) {
+  const typeColors = {
+    '六合': 'var(--jade)', '三合': 'var(--jade)', '半合': 'var(--teal)',
+    '六衝': 'var(--coral)', '六害': 'var(--yellow)', '自刑': 'var(--coral)',
+  };
+  const color = typeColors[r.type] || 'var(--text2)';
+  return `
+    <div class="relation-block">
+      <div class="relation-type" style="color:${color}">${r.friendly_type || ''}${r.story ? ' · ' + r.story : ''}</div>
+      <div class="relation-desc">${r.summary || r.desc}</div>
+    </div>`;
+}
+
 function renderDimContent(dim, data) {
   const { life_scores, shishen, ku_ma_hua, health, branch_relations, special_combos } = data;
   const score = life_scores[dim] || 50;
@@ -234,15 +247,14 @@ function renderDimContent(dim, data) {
   if (dim === '感情') {
     const ss = shishen['月柱'];
     const hua = ku_ma_hua['花'];
-    const rels = branch_relations.filter(r =>
-      r.people && r.people.some(p => p === '配偶' || p === '自己'));
+    const rels = branch_relations.filter(r => r.dims && r.dims.includes('感情'));
     return scoreBadge
       + block('感情能量',
           text(ss ? ss.love : '—') + crossNote(ss?.cross_note))
       + block(`人緣桃花 · 花 ${hua.count} 個`,
           text(hua.desc))
-      + (rels.length ? block('與另一半的能量',
-          rels.map(r => text(r.summary || r.desc)).join(''), null) + '' : '');
+      + (rels.length ? block('感情面向的柱位能量',
+          rels.map(r => relBlock(r)).join(''), null) : '');
   }
 
   // ── 事業 ──
@@ -288,33 +300,24 @@ function renderDimContent(dim, data) {
   if (dim === '人際') {
     const hua = ku_ma_hua['花'];
     const ss_m = shishen['月柱'];
-    const rels = branch_relations.filter(r => r.summary || r.desc);
+    const rels = branch_relations.filter(r => r.dims && r.dims.includes('人際'));
     return scoreBadge
       + block(`人緣特質 · 花 ${hua.count} 個`, text(hua.desc))
       + (ss_m ? block('人際互動', text(ss_m.interpersonal)) : '')
-      + (rels.length ? block('人際能量關係',
-          rels.map(r => `
-            <div class="relation-block">
-              <div class="relation-type">${r.friendly_type || ''}${r.people ? ' · ' + r.people.join(' × ') : ''}</div>
-              <div class="relation-desc">${r.summary || r.desc}</div>
-            </div>`).join('')) : '');
+      + (rels.length ? block('人際面向的柱位能量',
+          rels.map(r => relBlock(r)).join('')) : '');
   }
 
   // ── 家庭 ──
   if (dim === '家庭') {
     const ss_y = shishen['年柱'];
-    const fam_rels = branch_relations.filter(r =>
-      r.people && r.people.some(p => p.includes('長輩') || p.includes('父母')));
+    const fam_rels = branch_relations.filter(r => r.dims && r.dims.includes('家庭'));
     return scoreBadge
       + (ss_y ? block('原生家庭能量 · 0–16 歲',
           text(ss_y.core) + crossNote(ss_y?.cross_note)) : '')
       + (ss_y ? block('與長輩的互動', text(ss_y.interpersonal)) : '')
-      + (fam_rels.length ? block('家庭能量關係',
-          fam_rels.map(r => `
-            <div class="relation-block">
-              <div class="relation-type">${r.friendly_type || ''}${r.people ? ' · ' + r.people.join(' × ') : ''}</div>
-              <div class="relation-desc">${r.summary || r.desc}</div>
-            </div>`).join('')) : '');
+      + (fam_rels.length ? block('家庭面向的柱位能量',
+          fam_rels.map(r => relBlock(r)).join('')) : '');
   }
 
   return scoreBadge;
