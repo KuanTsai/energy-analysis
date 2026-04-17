@@ -719,6 +719,14 @@ select:focus,input:focus{outline:none;border-color:var(--gold);background:#fff;b
   font-size:14px;color:var(--text);line-height:2.0;
 }
 
+/* ── 流年雷達圖 ── */
+.liunian-radar-wrap{
+  display:flex;justify-content:center;
+  padding:4px 0 12px;
+  border-bottom:1.5px dashed var(--border);
+  margin-bottom:14px;
+}
+
 /* ── 流年展開詳細 ── */
 #liunian-year-detail{
   max-height:0;overflow:hidden;
