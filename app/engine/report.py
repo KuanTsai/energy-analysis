@@ -3,7 +3,7 @@ from app.engine.paipan import paipan, paipan_simple, get_shishen, ELEM_RELATIONS
 from app.knowledge.base import (
     DAYMASTER_DESC, MONTH_BRANCH_DESC,
     KU_DESC, MA_DESC, HUA_DESC,
-    SHISHEN_DESC, LIUNIAN_BASE_SCORE, LIUNIAN_DESC,
+    SHISHEN_DESC, LIUNIAN_BASE_SCORE, LIUNIAN_DESC, LIUNIAN_DIM_SCORE,
     LOVE_LABEL_FOR_ME, LOVE_LABEL_FOR_HIM,
     FRIEND_LABEL_FOR_ME, FAMILY_LABEL_FOR_ME,
     LIUHE_DESC, LIUCHONG_DESC, LIUHAI_DESC,
@@ -19,14 +19,25 @@ PILLAR_BRANCH_KEY = {
     '年支': '年柱', '月支': '月柱', '日支': '日柱', '時支': '時柱'
 }
 
+# 柱位配對 → 影響面向 + 情境說明
+PILLAR_PAIR_CONTEXT = {
+    ('年支', '月支'): {'dims': ['家庭'], 'story': '你的長輩與你自身'},
+    ('年支', '日支'): {'dims': ['家庭', '感情'], 'story': '你的長輩與你的另一半'},
+    ('年支', '時支'): {'dims': ['家庭', '人際'], 'story': '你的長輩與你的友人'},
+    ('月支', '日支'): {'dims': ['感情'], 'story': '你自身與你的另一半'},
+    ('月支', '時支'): {'dims': ['人際'], 'story': '你自身與你的友人'},
+    ('日支', '時支'): {'dims': ['感情', '人際'], 'story': '你的另一半與你的友人'},
+}
+
 def generate_report(year, month, day, shichen, gender, name=''):
     """生成完整命盤報告"""
     data = paipan(year, month, day, shichen, gender, name)
 
     today_year = datetime.date.today().year
+    life_scores = _life_scores(data)
     report = {
         'basic': _basic_info(data),
-        'life_scores': _life_scores(data),
+        'life_scores': life_scores,
         'summary': _summary(data),
         'personality': _personality(data),
         'elements': _elements(data),
@@ -36,8 +47,8 @@ def generate_report(year, month, day, shichen, gender, name=''):
         'special_combos': data['特殊組合'],
         'health': _health(data),
         'liunian': {
-            'current': _liunian(data, today_year),
-            'preview': _liunian_preview(data, today_year, 5),
+            'current': _liunian(data, today_year, life_scores),
+            'preview': _liunian_preview(data, today_year, 5, life_scores),
         },
         'raw': data,
     }
@@ -47,7 +58,7 @@ def generate_report(year, month, day, shichen, gender, name=''):
 # ══════════════════════════════════════
 # 流年運勢組裝（PRD §4.4, §5.4）
 # ══════════════════════════════════════
-def _liunian(data, target_year):
+def _liunian(data, target_year, life_scores=None):
     """組裝指定年的流年完整卡片資料"""
     day_stem = data['日主']
     is_strong = (data['身強身弱'] == '身強')
@@ -56,6 +67,9 @@ def _liunian(data, target_year):
         data['十神'].get('月柱'),
         data['十神'].get('時柱'),
     ] if s]
+
+    if life_scores is None:
+        life_scores = _life_scores(data)
 
     ln = get_liunian(target_year, day_stem, base_ss, is_strong)
     ss = ln['shishen']
@@ -66,6 +80,15 @@ def _liunian(data, target_year):
         [c['name'] for c in ln['new_combos']],
         ln['is_good_luck'],
     )
+
+    # 六面向流年分數 = 先天分數 + 十神 delta + 走運加分
+    deltas = LIUNIAN_DIM_SCORE.get(ss, {})
+    luck_bonus = 5 if ln['is_good_luck'] else 0
+    dims = ['感情', '事業', '金錢', '健康', '人際', '家庭']
+    dim_scores = {
+        d: max(15, min(95, life_scores.get(d, 50) + deltas.get(d, 0) + luck_bonus))
+        for d in dims
+    }
 
     return {
         'year': ln['year'],
@@ -80,6 +103,7 @@ def _liunian(data, target_year):
         'health':  desc.get('health', ''),
         'money':   desc.get('money', ''),
         'family':  desc.get('family', ''),
+        'dim_scores': dim_scores,
         'new_combos': [
             {'friendly_name': c.get('friendly_name', ''), 'warning': c.get('warning', '')}
             for c in ln['new_combos']
@@ -87,20 +111,11 @@ def _liunian(data, target_year):
     }
 
 
-def _liunian_preview(data, start_year, count=5):
-    """近 count 年精簡卡片（橫向 scroll 用）"""
-    items = []
-    for y in range(start_year, start_year + count):
-        full = _liunian(data, y)
-        items.append({
-            'year': full['year'],
-            'gz': full['gz'],
-            'stars': full['stars'],
-            'score': full['score'],
-            'overall': full['overall'],
-            'friendly_label': full['friendly_label'],
-        })
-    return items
+def _liunian_preview(data, start_year, count=5, life_scores=None):
+    """近 count 年完整資料（前端 preview + 點擊展開共用同一份）"""
+    if life_scores is None:
+        life_scores = _life_scores(data)
+    return [_liunian(data, y, life_scores) for y in range(start_year, start_year + count)]
 
 
 def _life_scores(data):
@@ -385,7 +400,10 @@ def _branch_relations(data):
             results.append({
                 'type': '自刑',
                 'friendly_type': BRANCH_RELATION_FRIENDLY.get('自刑', '內耗警訊'),
+                'dims': ['健康', '人際'],
+                'story': '',
                 'desc': ZIXING_DESC,
+                'summary': ZIXING_DESC,
             })
             continue
 
@@ -411,14 +429,31 @@ def _branch_relations(data):
         else:
             rel_desc = ''
 
+        pair_ctx = PILLAR_PAIR_CONTEXT.get(combo_key, {})
+        dims = pair_ctx.get('dims', [])
+        story = pair_ctx.get('story', '')
+
+        # 根據關係類型組情境句
+        rel_qualifier = {
+            '六合': '天生有緣，',
+            '六衝': '能量對沖，',
+            '六害': '能量消耗，',
+            '三合': '頻率共鳴，',
+            '半合': '半途共鳴，',
+        }.get(rel_type, '')
+
+        summary = f"{story}：{rel_qualifier}{rel_desc}" if story else rel_desc
+
         results.append({
             'type': rel_type,
             'friendly_type': BRANCH_RELATION_FRIENDLY.get(rel_type, rel_type),
             'branches': branches,
             'pillars': (p1, p2),
             'people': people,
+            'dims': dims,
+            'story': story,
             'desc': rel_desc,
-            'summary': f"你與{people[1]}之間{rel_desc}" if people[1] else rel_desc,
+            'summary': summary,
         })
 
     return results

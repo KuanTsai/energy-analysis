@@ -4,6 +4,8 @@
 let STATE = {
   gender: '男',
   reportData: null,
+  myDayStem: null,
+  scene: 'love',
 };
 
 // ══════════════════════════════════════
@@ -84,6 +86,7 @@ async function doAnalyze() {
     if (!json.success) throw new Error(json.error);
 
     STATE.reportData = json.data;
+    STATE.myDayStem = json.data.basic.day_stem;
     renderReport(json.data);
     goTo('page-report');
   } catch (e) {
@@ -203,6 +206,19 @@ function switchDim(dim, btnEl) {
     renderDimContent(dim, STATE.reportData);
 }
 
+function relBlock(r) {
+  const typeColors = {
+    '六合': 'var(--jade)', '三合': 'var(--jade)', '半合': 'var(--teal)',
+    '六衝': 'var(--coral)', '六害': 'var(--yellow)', '自刑': 'var(--coral)',
+  };
+  const color = typeColors[r.type] || 'var(--text2)';
+  return `
+    <div class="relation-block">
+      <div class="relation-type" style="color:${color}">${r.friendly_type || ''}${r.story ? ' · ' + r.story : ''}</div>
+      <div class="relation-desc">${r.summary || r.desc}</div>
+    </div>`;
+}
+
 function renderDimContent(dim, data) {
   const { life_scores, shishen, ku_ma_hua, health, branch_relations, special_combos } = data;
   const score = life_scores[dim] || 50;
@@ -231,15 +247,14 @@ function renderDimContent(dim, data) {
   if (dim === '感情') {
     const ss = shishen['月柱'];
     const hua = ku_ma_hua['花'];
-    const rels = branch_relations.filter(r =>
-      r.people && r.people.some(p => p === '配偶' || p === '自己'));
+    const rels = branch_relations.filter(r => r.dims && r.dims.includes('感情'));
     return scoreBadge
       + block('感情能量',
           text(ss ? ss.love : '—') + crossNote(ss?.cross_note))
       + block(`人緣桃花 · 花 ${hua.count} 個`,
           text(hua.desc))
-      + (rels.length ? block('與另一半的能量',
-          rels.map(r => text(r.summary || r.desc)).join(''), null) + '' : '');
+      + (rels.length ? block('感情面向的柱位能量',
+          rels.map(r => relBlock(r)).join(''), null) : '');
   }
 
   // ── 事業 ──
@@ -275,43 +290,37 @@ function renderDimContent(dim, data) {
   // ── 健康 ──
   if (dim === '健康') {
     const warn_combos = special_combos.filter(c => c.name === '梟印奪食');
+    const health_rels = branch_relations.filter(r => r.dims && r.dims.includes('健康'));
     return scoreBadge
       + block('健康能量分析', text(health.desc))
       + (warn_combos.length ? block('⚠ 特別注意',
-          warn_combos.map(c => text(c.warning)).join(''), 'var(--coral)') : '');
+          warn_combos.map(c => text(c.warning)).join(''), 'var(--coral)') : '')
+      + (health_rels.length ? block('健康面向的柱位能量',
+          health_rels.map(r => relBlock(r)).join('')) : '');
   }
 
   // ── 人際 ──
   if (dim === '人際') {
     const hua = ku_ma_hua['花'];
     const ss_m = shishen['月柱'];
-    const rels = branch_relations.filter(r => r.summary || r.desc);
+    const rels = branch_relations.filter(r => r.dims && r.dims.includes('人際'));
     return scoreBadge
       + block(`人緣特質 · 花 ${hua.count} 個`, text(hua.desc))
       + (ss_m ? block('人際互動', text(ss_m.interpersonal)) : '')
-      + (rels.length ? block('人際能量關係',
-          rels.map(r => `
-            <div class="relation-block">
-              <div class="relation-type">${r.friendly_type || ''}${r.people ? ' · ' + r.people.join(' × ') : ''}</div>
-              <div class="relation-desc">${r.summary || r.desc}</div>
-            </div>`).join('')) : '');
+      + (rels.length ? block('人際面向的柱位能量',
+          rels.map(r => relBlock(r)).join('')) : '');
   }
 
   // ── 家庭 ──
   if (dim === '家庭') {
     const ss_y = shishen['年柱'];
-    const fam_rels = branch_relations.filter(r =>
-      r.people && r.people.some(p => p.includes('長輩') || p.includes('父母')));
+    const fam_rels = branch_relations.filter(r => r.dims && r.dims.includes('家庭'));
     return scoreBadge
       + (ss_y ? block('原生家庭能量 · 0–16 歲',
           text(ss_y.core) + crossNote(ss_y?.cross_note)) : '')
       + (ss_y ? block('與長輩的互動', text(ss_y.interpersonal)) : '')
-      + (fam_rels.length ? block('家庭能量關係',
-          fam_rels.map(r => `
-            <div class="relation-block">
-              <div class="relation-type">${r.friendly_type || ''}${r.people ? ' · ' + r.people.join(' × ') : ''}</div>
-              <div class="relation-desc">${r.summary || r.desc}</div>
-            </div>`).join('')) : '');
+      + (fam_rels.length ? block('家庭面向的柱位能量',
+          fam_rels.map(r => relBlock(r)).join('')) : '');
   }
 
   return scoreBadge;
@@ -404,6 +413,84 @@ function renderReport(data) {
 }
 
 // ══════════════════════════════════════
+// 流年雷達圖（底層=先天，上層=流年）
+// ══════════════════════════════════════
+function renderLiunianRadar(baseScores, yearScores, idSuffix) {
+  const gid = 'ln-radar-grad-' + (idSuffix || 'default');
+  const dims = ['感情', '事業', '金錢', '健康', '人際', '家庭'];
+  const W = 230, H = 220, cx = 115, cy = 110, r = 72;
+  const angles = dims.map((_, i) => (i * 60 - 90) * Math.PI / 180);
+  const pt = (a, radius) => [cx + radius * Math.cos(a), cy + radius * Math.sin(a)];
+  const poly = pts => pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ');
+
+  // 背景網格
+  const grids = [0.33, 0.66, 1.0].map((lv, li) => {
+    const pts = angles.map(a => pt(a, r * lv));
+    const op = [0.12, 0.2, 0.35][li];
+    return `<polygon points="${poly(pts)}" fill="none" stroke="rgba(196,173,248,${op})" stroke-width="1"/>`;
+  }).join('');
+
+  // 軸線
+  const axes = angles.map(a => {
+    const [x2, y2] = pt(a, r);
+    return `<line x1="${cx}" y1="${cy}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="rgba(196,173,248,0.2)" stroke-width="1"/>`;
+  }).join('');
+
+  // 底層：先天分數（灰色輪廓）
+  const baseVals = dims.map(d => Math.max((baseScores[d] || 50) / 100, 0.06));
+  const basePts = angles.map((a, i) => pt(a, r * baseVals[i]));
+  const baseArea = `<polygon points="${poly(basePts)}" fill="rgba(196,173,248,0.12)" stroke="rgba(196,173,248,0.5)" stroke-width="1.5" stroke-dasharray="4 3"/>`;
+
+  // 上層：流年分數（粉→藍漸層）
+  const yearVals = dims.map(d => Math.max((yearScores[d] || 50) / 100, 0.06));
+  const yearPts = angles.map((a, i) => pt(a, r * yearVals[i]));
+  const yearArea = `
+    <defs>
+      <linearGradient id="${gid}" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#ff7fb0" stop-opacity="0.45"/>
+        <stop offset="50%" stop-color="#ffcd56" stop-opacity="0.38"/>
+        <stop offset="100%" stop-color="#6cc1ff" stop-opacity="0.45"/>
+      </linearGradient>
+    </defs>
+    <polygon points="${poly(yearPts)}" fill="url(#${gid})" stroke="#ff7fb0" stroke-width="2" stroke-linejoin="round"/>`;
+
+  // 流年節點
+  const dots = yearPts.map((p, i) =>
+    `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3" fill="${LIFE_DIM_COLOR[dims[i]]}"/>`
+  ).join('');
+
+  // 標籤
+  const labelR = r + 20;
+  const labels = dims.map((d, i) => {
+    const [lx, ly] = pt(angles[i], labelR);
+    const ys = yearScores[d] || 50;
+    const bs = baseScores[d] || 50;
+    const delta = ys - bs;
+    const arrow = delta > 3 ? '↑' : delta < -3 ? '↓' : '—';
+    const arrowColor = delta > 3 ? '#79dfa9' : delta < -3 ? '#ff8a7a' : '#c0bcd4';
+    return `
+      <text x="${lx.toFixed(1)}" y="${(ly - 4).toFixed(1)}" text-anchor="middle"
+        font-family="Noto Serif TC,serif" font-size="11" fill="${LIFE_DIM_COLOR[d]}">${d}</text>
+      <text x="${lx.toFixed(1)}" y="${(ly + 8).toFixed(1)}" text-anchor="middle"
+        font-family="DM Mono,monospace" font-size="9" fill="${arrowColor}">${arrow}</text>`;
+  }).join('');
+
+  // 圖例
+  const yearLabel = idSuffix || '今年';
+  const legend = `
+    <line x1="8" y1="${H - 14}" x2="22" y2="${H - 14}" stroke="rgba(196,173,248,0.6)" stroke-width="1.5" stroke-dasharray="4 3"/>
+    <text x="26" y="${H - 10}" font-family="DM Mono,monospace" font-size="9" fill="rgba(196,173,248,0.8)">先天</text>
+    <line x1="62" y1="${H - 14}" x2="76" y2="${H - 14}" stroke="#ff7fb0" stroke-width="2"/>
+    <text x="80" y="${H - 10}" font-family="DM Mono,monospace" font-size="9" fill="#ff7fb0">${yearLabel}</text>`;
+
+  return `<div class="liunian-radar-wrap">
+    <svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="display:block;margin:0 auto;overflow:visible">
+      ${grids}${axes}${baseArea}${yearArea}${dots}${labels}${legend}
+    </svg>
+  </div>`;
+}
+
+// ══════════════════════════════════════
 // 流年運勢（今年能量 + 近 5 年走勢）
 // ══════════════════════════════════════
 function renderLiunian(liunian) {
@@ -433,6 +520,10 @@ function renderLiunian(liunian) {
       </div>`
     ).join('');
 
+    const radarHtml = (cur.dim_scores && STATE.reportData?.life_scores)
+      ? renderLiunianRadar(STATE.reportData.life_scores, cur.dim_scores, String(cur.year))
+      : '';
+
     curEl.innerHTML = `
       <div class="liunian-hero">
         <div class="liunian-hero-top">
@@ -442,6 +533,7 @@ function renderLiunian(liunian) {
         <div class="liunian-stars">${cur.stars} <span class="liunian-star-desc">${cur.star_desc}</span></div>
         <div class="liunian-label">${cur.friendly_label}</div>
       </div>
+      ${radarHtml}
       <div class="liunian-fields">${fieldsHtml}</div>
       ${combosHtml ? `<div class="liunian-combos">${combosHtml}</div>` : ''}
     `;
@@ -450,8 +542,8 @@ function renderLiunian(liunian) {
   const previewEl = document.getElementById('liunian-preview');
   if (previewEl && liunian.preview) {
     previewEl.innerHTML = `<div class="liunian-preview-row">` +
-      liunian.preview.map(p => `
-        <div class="liunian-preview-item">
+      liunian.preview.map((p, idx) => `
+        <div class="liunian-preview-item" onclick="expandLiunianYear(${idx})" data-year-idx="${idx}">
           <div class="liunian-preview-year">${p.year}</div>
           <div class="liunian-preview-gz">${p.gz}</div>
           <div class="liunian-preview-stars">${p.stars}</div>
@@ -461,6 +553,179 @@ function renderLiunian(liunian) {
       `).join('') +
       `</div>`;
   }
+
+}
+
+let _liunianExpandedIdx = -1;
+
+function expandLiunianYear(idx) {
+  const preview = STATE.reportData?.liunian?.preview;
+  if (!preview || !preview[idx]) return;
+
+  const detailEl = document.getElementById('liunian-year-detail');
+  if (!detailEl) return;
+
+  // 若點同一格則收合
+  if (_liunianExpandedIdx === idx) {
+    _liunianExpandedIdx = -1;
+    detailEl.classList.remove('liunian-year-detail-open');
+    document.querySelectorAll('.liunian-preview-item').forEach(el => el.classList.remove('active'));
+    setTimeout(() => { detailEl.innerHTML = ''; }, 280);
+    return;
+  }
+  _liunianExpandedIdx = idx;
+
+  // 更新 active 樣式
+  document.querySelectorAll('.liunian-preview-item').forEach((el, i) => {
+    el.classList.toggle('active', i === idx);
+  });
+
+  const p = preview[idx];
+  const fields = [
+    ['整體', p.overall],
+    ['感情', p.love],
+    ['事業', p.career],
+    ['金錢', p.money],
+    ['健康', p.health],
+    ['家庭', p.family],
+  ].filter(([_, v]) => v);
+
+  const combosHtml = (p.new_combos || []).map(c =>
+    `<div class="liunian-combo-warning">
+      <strong>${c.friendly_name}</strong>
+      <span>${c.warning}</span>
+    </div>`
+  ).join('');
+
+  const radarHtml = (p.dim_scores && STATE.reportData?.life_scores)
+    ? renderLiunianRadar(STATE.reportData.life_scores, p.dim_scores, 'expand-' + p.year)
+    : '';
+
+  detailEl.innerHTML = `
+    <div class="liunian-year-detail-inner">
+      <div class="liunian-year-detail-header">
+        <span class="liunian-year">${p.year}</span>
+        <span class="liunian-gz" style="font-size:16px;margin-left:8px">${p.gz}</span>
+        <span style="flex:1"></span>
+        <span class="liunian-stars" style="font-size:14px">${p.stars}</span>
+        <span class="liunian-star-desc">${p.star_desc}</span>
+      </div>
+      <div class="liunian-label" style="margin-bottom:12px;align-self:flex-start">${p.friendly_label}</div>
+      ${radarHtml}
+      <div class="liunian-fields">
+        ${fields.map(([k, v]) =>
+          `<div class="liunian-field">
+            <span class="liunian-field-label">${k}</span>
+            <span class="liunian-field-text">${v}</span>
+          </div>`
+        ).join('')}
+      </div>
+      ${combosHtml ? `<div class="liunian-combos" style="margin-top:12px">${combosHtml}</div>` : ''}
+    </div>`;
+
+  requestAnimationFrame(() => detailEl.classList.add('liunian-year-detail-open'));
+}
+
+// ══════════════════════════════════════
+// 人物關係
+// ══════════════════════════════════════
+function setScene(scene, el) {
+  STATE.scene = scene;
+  document.querySelectorAll('.scene-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function initPeopleForm() {
+  const y = document.getElementById('inp-other-year');
+  for (let i = 2010; i >= 1940; i--) {
+    const o = new Option(i + ' 年', i);
+    if (i === 1990) o.selected = true;
+    y.appendChild(o);
+  }
+  const mo = document.getElementById('inp-other-month');
+  for (let i = 1; i <= 12; i++) {
+    const o = new Option(i + ' 月', i);
+    if (i === 1) o.selected = true;
+    mo.appendChild(o);
+  }
+  const da = document.getElementById('inp-other-day');
+  for (let i = 1; i <= 31; i++) {
+    const o = new Option(i + ' 日', i);
+    da.appendChild(o);
+  }
+}
+
+const SCENE_LABEL = { love: '感情', friend: '朋友', family: '家人' };
+
+async function doRelationship() {
+  if (!STATE.myDayStem) {
+    alert('請先完成自己的能量分析');
+    return;
+  }
+
+  const otherName = document.getElementById('inp-other-name').value.trim() || '對方';
+  const year = parseInt(document.getElementById('inp-other-year').value);
+  const month = parseInt(document.getElementById('inp-other-month').value);
+  const day = parseInt(document.getElementById('inp-other-day').value);
+
+  const resultEl = document.getElementById('people-result');
+  resultEl.innerHTML = `<div style="text-align:center;padding:30px;color:var(--text2);font-size:13px">分析中...</div>`;
+
+  try {
+    const dmRes = await fetch('/api/daymaster', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ year, month, day }),
+    });
+    const dmJson = await dmRes.json();
+    if (!dmJson.success) throw new Error(dmJson.error);
+
+    const otherDayStem = dmJson.data.day_stem;
+
+    const relRes = await fetch('/api/relationship', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        my_day_stem: STATE.myDayStem,
+        other_day_stem: otherDayStem,
+        scene: STATE.scene,
+      }),
+    });
+    const relJson = await relRes.json();
+    if (!relJson.success) throw new Error(relJson.error);
+
+    renderRelationship(relJson.data, otherName);
+  } catch (e) {
+    resultEl.innerHTML = `<div style="text-align:center;padding:30px;color:var(--coral);font-size:13px">分析失敗：${e.message}</div>`;
+  }
+}
+
+function renderRelationship(data, otherName) {
+  const myName = STATE.reportData?.basic?.name || '你';
+  const he = data.he_to_me;
+  const me = data.me_to_him;
+  const sceneText = SCENE_LABEL[STATE.scene] || '';
+
+  const card = (title, label, core, desc, color) => `
+    <div class="rel-card" style="border-color:${color}44">
+      <div class="rel-card-header">
+        <span class="rel-card-title" style="color:${color}">${title}</span>
+      </div>
+      <div class="rel-card-label">${label}</div>
+      <div class="rel-card-core">${core}</div>
+      <div class="rel-card-desc">${desc}</div>
+    </div>`;
+
+  document.getElementById('people-result').innerHTML = `
+    <div class="rel-result-wrap">
+      <div class="rel-header">
+        <span class="rel-header-name">${myName}</span>
+        <span class="rel-header-x">×</span>
+        <span class="rel-header-name">${otherName}</span>
+      </div>
+      ${card(`${otherName}在你眼中`, he.label, he.core, he.desc, '#ff7fb0')}
+      ${card(`你在${otherName}眼中`, me.label, me.core, me.desc, '#6cc1ff')}
+    </div>`;
 }
 
 // ══════════════════════════════════════
@@ -468,4 +733,5 @@ function renderLiunian(liunian) {
 // ══════════════════════════════════════
 document.addEventListener('DOMContentLoaded', () => {
   initForm();
+  initPeopleForm();
 });
