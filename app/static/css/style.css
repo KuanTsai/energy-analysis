@@ -658,6 +658,8 @@ select:focus,input:focus{outline:none;border-color:var(--gold);background:#fff;b
 .liunian-preview-overall{
   font-size:11px;color:var(--text2);line-height:1.5;
   margin-top:4px;
+  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;
+  overflow:hidden;
 }
 
 /* ── PEOPLE 人物關係 ── */

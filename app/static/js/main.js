@@ -290,10 +290,13 @@ function renderDimContent(dim, data) {
   // ── 健康 ──
   if (dim === '健康') {
     const warn_combos = special_combos.filter(c => c.name === '梟印奪食');
+    const health_rels = branch_relations.filter(r => r.dims && r.dims.includes('健康'));
     return scoreBadge
       + block('健康能量分析', text(health.desc))
       + (warn_combos.length ? block('⚠ 特別注意',
-          warn_combos.map(c => text(c.warning)).join(''), 'var(--coral)') : '');
+          warn_combos.map(c => text(c.warning)).join(''), 'var(--coral)') : '')
+      + (health_rels.length ? block('健康面向的柱位能量',
+          health_rels.map(r => relBlock(r)).join('')) : '');
   }
 
   // ── 人際 ──
@@ -412,7 +415,8 @@ function renderReport(data) {
 // ══════════════════════════════════════
 // 流年雷達圖（底層=先天，上層=流年）
 // ══════════════════════════════════════
-function renderLiunianRadar(baseScores, yearScores) {
+function renderLiunianRadar(baseScores, yearScores, idSuffix) {
+  const gid = 'ln-radar-grad-' + (idSuffix || 'default');
   const dims = ['感情', '事業', '金錢', '健康', '人際', '家庭'];
   const W = 230, H = 220, cx = 115, cy = 110, r = 72;
   const angles = dims.map((_, i) => (i * 60 - 90) * Math.PI / 180);
@@ -442,13 +446,13 @@ function renderLiunianRadar(baseScores, yearScores) {
   const yearPts = angles.map((a, i) => pt(a, r * yearVals[i]));
   const yearArea = `
     <defs>
-      <linearGradient id="ln-radar-grad" x1="0" y1="0" x2="1" y2="1">
+      <linearGradient id="${gid}" x1="0" y1="0" x2="1" y2="1">
         <stop offset="0%" stop-color="#ff7fb0" stop-opacity="0.45"/>
         <stop offset="50%" stop-color="#ffcd56" stop-opacity="0.38"/>
         <stop offset="100%" stop-color="#6cc1ff" stop-opacity="0.45"/>
       </linearGradient>
     </defs>
-    <polygon points="${poly(yearPts)}" fill="url(#ln-radar-grad)" stroke="#ff7fb0" stroke-width="2" stroke-linejoin="round"/>`;
+    <polygon points="${poly(yearPts)}" fill="url(#${gid})" stroke="#ff7fb0" stroke-width="2" stroke-linejoin="round"/>`;
 
   // 流年節點
   const dots = yearPts.map((p, i) =>
@@ -472,11 +476,12 @@ function renderLiunianRadar(baseScores, yearScores) {
   }).join('');
 
   // 圖例
+  const yearLabel = idSuffix || '今年';
   const legend = `
     <line x1="8" y1="${H - 14}" x2="22" y2="${H - 14}" stroke="rgba(196,173,248,0.6)" stroke-width="1.5" stroke-dasharray="4 3"/>
     <text x="26" y="${H - 10}" font-family="DM Mono,monospace" font-size="9" fill="rgba(196,173,248,0.8)">先天</text>
     <line x1="62" y1="${H - 14}" x2="76" y2="${H - 14}" stroke="#ff7fb0" stroke-width="2"/>
-    <text x="80" y="${H - 10}" font-family="DM Mono,monospace" font-size="9" fill="#ff7fb0">今年</text>`;
+    <text x="80" y="${H - 10}" font-family="DM Mono,monospace" font-size="9" fill="#ff7fb0">${yearLabel}</text>`;
 
   return `<div class="liunian-radar-wrap">
     <svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="display:block;margin:0 auto;overflow:visible">
@@ -516,7 +521,7 @@ function renderLiunian(liunian) {
     ).join('');
 
     const radarHtml = (cur.dim_scores && STATE.reportData?.life_scores)
-      ? renderLiunianRadar(STATE.reportData.life_scores, cur.dim_scores)
+      ? renderLiunianRadar(STATE.reportData.life_scores, cur.dim_scores, String(cur.year))
       : '';
 
     curEl.innerHTML = `
@@ -549,8 +554,6 @@ function renderLiunian(liunian) {
       `</div>`;
   }
 
-  // 預設展開今年（index 0）
-  expandLiunianYear(0);
 }
 
 let _liunianExpandedIdx = -1;
@@ -595,7 +598,7 @@ function expandLiunianYear(idx) {
   ).join('');
 
   const radarHtml = (p.dim_scores && STATE.reportData?.life_scores)
-    ? renderLiunianRadar(STATE.reportData.life_scores, p.dim_scores)
+    ? renderLiunianRadar(STATE.reportData.life_scores, p.dim_scores, 'expand-' + p.year)
     : '';
 
   detailEl.innerHTML = `
