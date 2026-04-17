@@ -183,6 +183,64 @@
       <div class="nav-item active" onclick="switchTab('page-report', this)">
         <div class="nav-icon">◈</div><div class="nav-label">命盤</div>
       </div>
+      <div class="nav-item" onclick="switchTab('page-people', this)">
+        <div class="nav-icon">♡</div><div class="nav-label">人物</div>
+      </div>
+      <div class="nav-item" onclick="switchTab('page-profile', this)">
+        <div class="nav-icon">◉</div><div class="nav-label">我的</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ PEOPLE ═══ -->
+  <div class="page" id="page-people">
+    <div class="scroll">
+      <div class="people-header">
+        <p class="section-heading" style="margin-bottom:4px">人物關係</p>
+        <p class="section-desc" style="margin-bottom:0">輸入對方的出生年月日，看看你們之間的能量共鳴</p>
+      </div>
+
+      <div class="form-section" style="padding-top:0">
+        <div class="field-group">
+          <span class="field-label">關係類型</span>
+          <div class="scene-row">
+            <button class="scene-btn active" data-scene="love" onclick="setScene('love',this)">♡ 感情</button>
+            <button class="scene-btn" data-scene="friend" onclick="setScene('friend',this)">✦ 朋友</button>
+            <button class="scene-btn" data-scene="family" onclick="setScene('family',this)">⌂ 家人</button>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <span class="field-label">對方姓名（選填）</span>
+          <input type="text" id="inp-other-name" placeholder="輸入姓名">
+        </div>
+
+        <div class="field-group">
+          <span class="field-label">對方出生年月日</span>
+          <div class="field-row three">
+            <select id="inp-other-year"></select>
+            <select id="inp-other-month"></select>
+            <select id="inp-other-day"></select>
+          </div>
+        </div>
+
+        <button class="btn-primary full" onclick="doRelationship()">
+          查看關係能量 →
+        </button>
+      </div>
+
+      <div id="people-result"></div>
+
+      <div style="height:100px"></div>
+    </div>
+
+    <div class="bottom-nav">
+      <div class="nav-item" onclick="switchTab('page-report', this)">
+        <div class="nav-icon">◈</div><div class="nav-label">命盤</div>
+      </div>
+      <div class="nav-item active" onclick="switchTab('page-people', this)">
+        <div class="nav-icon">♡</div><div class="nav-label">人物</div>
+      </div>
       <div class="nav-item" onclick="switchTab('page-profile', this)">
         <div class="nav-icon">◉</div><div class="nav-label">我的</div>
       </div>
@@ -220,6 +278,9 @@
     <div class="bottom-nav">
       <div class="nav-item" onclick="switchTab('page-report', this)">
         <div class="nav-icon">◈</div><div class="nav-label">命盤</div>
+      </div>
+      <div class="nav-item" onclick="switchTab('page-people', this)">
+        <div class="nav-icon">♡</div><div class="nav-label">人物</div>
       </div>
       <div class="nav-item active" onclick="switchTab('page-profile', this)">
         <div class="nav-icon">◉</div><div class="nav-label">我的</div>

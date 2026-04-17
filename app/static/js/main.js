@@ -4,6 +4,8 @@
 let STATE = {
   gender: '男',
   reportData: null,
+  myDayStem: null,
+  scene: 'love',
 };
 
 // ══════════════════════════════════════
@@ -84,6 +86,7 @@ async function doAnalyze() {
     if (!json.success) throw new Error(json.error);
 
     STATE.reportData = json.data;
+    STATE.myDayStem = json.data.basic.day_stem;
     renderReport(json.data);
     goTo('page-report');
   } catch (e) {
@@ -464,8 +467,111 @@ function renderLiunian(liunian) {
 }
 
 // ══════════════════════════════════════
+// 人物關係
+// ══════════════════════════════════════
+function setScene(scene, el) {
+  STATE.scene = scene;
+  document.querySelectorAll('.scene-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function initPeopleForm() {
+  const y = document.getElementById('inp-other-year');
+  for (let i = 2010; i >= 1940; i--) {
+    const o = new Option(i + ' 年', i);
+    if (i === 1990) o.selected = true;
+    y.appendChild(o);
+  }
+  const mo = document.getElementById('inp-other-month');
+  for (let i = 1; i <= 12; i++) {
+    const o = new Option(i + ' 月', i);
+    if (i === 1) o.selected = true;
+    mo.appendChild(o);
+  }
+  const da = document.getElementById('inp-other-day');
+  for (let i = 1; i <= 31; i++) {
+    const o = new Option(i + ' 日', i);
+    da.appendChild(o);
+  }
+}
+
+const SCENE_LABEL = { love: '感情', friend: '朋友', family: '家人' };
+
+async function doRelationship() {
+  if (!STATE.myDayStem) {
+    alert('請先完成自己的能量分析');
+    return;
+  }
+
+  const otherName = document.getElementById('inp-other-name').value.trim() || '對方';
+  const year = parseInt(document.getElementById('inp-other-year').value);
+  const month = parseInt(document.getElementById('inp-other-month').value);
+  const day = parseInt(document.getElementById('inp-other-day').value);
+
+  const resultEl = document.getElementById('people-result');
+  resultEl.innerHTML = `<div style="text-align:center;padding:30px;color:var(--text2);font-size:13px">分析中...</div>`;
+
+  try {
+    const dmRes = await fetch('/api/daymaster', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ year, month, day }),
+    });
+    const dmJson = await dmRes.json();
+    if (!dmJson.success) throw new Error(dmJson.error);
+
+    const otherDayStem = dmJson.data.day_stem;
+
+    const relRes = await fetch('/api/relationship', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        my_day_stem: STATE.myDayStem,
+        other_day_stem: otherDayStem,
+        scene: STATE.scene,
+      }),
+    });
+    const relJson = await relRes.json();
+    if (!relJson.success) throw new Error(relJson.error);
+
+    renderRelationship(relJson.data, otherName);
+  } catch (e) {
+    resultEl.innerHTML = `<div style="text-align:center;padding:30px;color:var(--coral);font-size:13px">分析失敗：${e.message}</div>`;
+  }
+}
+
+function renderRelationship(data, otherName) {
+  const myName = STATE.reportData?.basic?.name || '你';
+  const he = data.he_to_me;
+  const me = data.me_to_him;
+  const sceneText = SCENE_LABEL[STATE.scene] || '';
+
+  const card = (title, label, core, desc, color) => `
+    <div class="rel-card" style="border-color:${color}44">
+      <div class="rel-card-header">
+        <span class="rel-card-title" style="color:${color}">${title}</span>
+      </div>
+      <div class="rel-card-label">${label}</div>
+      <div class="rel-card-core">${core}</div>
+      <div class="rel-card-desc">${desc}</div>
+    </div>`;
+
+  document.getElementById('people-result').innerHTML = `
+    <div class="rel-result-wrap">
+      <div class="rel-header">
+        <span class="rel-header-name">${myName}</span>
+        <span class="rel-header-x">×</span>
+        <span class="rel-header-name">${otherName}</span>
+      </div>
+      ${card(`${otherName}在你眼中`, he.label, he.core, he.desc, '#ff7fb0')}
+      ${card(`你在${otherName}眼中`, me.label, me.core, me.desc, '#6cc1ff')}
+    </div>`;
+}
+
+// ══════════════════════════════════════
 // 初始化
 // ══════════════════════════════════════
 document.addEventListener('DOMContentLoaded', () => {
   initForm();
+  initPeopleForm();
 });
