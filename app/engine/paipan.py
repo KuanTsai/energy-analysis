@@ -363,3 +363,70 @@ def get_liunian(target_year, day_stem, base_shishen_list, is_strong):
         'new_combos': new_combos,
         'is_good_luck': is_good_luck,
     }
+
+
+def get_month_ganzhi(year, month):
+    """回傳指定年月的月柱干支（用該月 15 日 12:00 避開節氣邊界）"""
+    dt = datetime.datetime(year, month, 15, 12, 0)
+    lunar = cnlunar.Lunar(dt, godType='8char')
+    return lunar.month8Char
+
+
+def get_day_ganzhi(year, month, day):
+    """回傳指定日期的日柱干支"""
+    dt = datetime.datetime(year, month, day, 12, 0)
+    lunar = cnlunar.Lunar(dt, godType='8char')
+    return lunar.day8Char
+
+
+def get_liuyue(year, month, day_stem, base_shishen_list, is_strong):
+    """計算指定月的流月基本資料"""
+    month_gz = get_month_ganzhi(year, month)
+    m_stem = month_gz[0]
+    ln_ss = get_shishen(day_stem, m_stem)
+
+    base_combos = get_special_combos(base_shishen_list)
+    base_names = {c['name'] for c in base_combos}
+    all_combos = get_special_combos(base_shishen_list + [ln_ss])
+    new_combos = [c for c in all_combos if c['name'] not in base_names]
+
+    good_set = GOOD_LUCK_FOR_STRONG if is_strong else GOOD_LUCK_FOR_WEAK
+    is_good_luck = ln_ss in good_set
+
+    return {
+        'year': year,
+        'month': month,
+        'gz': month_gz,
+        'stem': m_stem,
+        'branch': month_gz[1],
+        'shishen': ln_ss,
+        'new_combos': new_combos,
+        'is_good_luck': is_good_luck,
+    }
+
+
+def get_liuri(year, month, day, day_stem, base_shishen_list, is_strong):
+    """計算指定日的流日基本資料"""
+    day_gz = get_day_ganzhi(year, month, day)
+    d_stem = day_gz[0]
+    ln_ss = get_shishen(day_stem, d_stem)
+
+    base_combos = get_special_combos(base_shishen_list)
+    base_names = {c['name'] for c in base_combos}
+    all_combos = get_special_combos(base_shishen_list + [ln_ss])
+    new_combos = [c for c in all_combos if c['name'] not in base_names]
+
+    good_set = GOOD_LUCK_FOR_STRONG if is_strong else GOOD_LUCK_FOR_WEAK
+    is_good_luck = ln_ss in good_set
+
+    return {
+        'year': year,
+        'month': month,
+        'day': day,
+        'gz': day_gz,
+        'stem': d_stem,
+        'branch': day_gz[1],
+        'shishen': ln_ss,
+        'new_combos': new_combos,
+        'is_good_luck': is_good_luck,
+    }

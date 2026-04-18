@@ -1,5 +1,5 @@
 import datetime
-from app.engine.paipan import paipan, paipan_simple, get_shishen, ELEM_RELATIONS, STEM_ELEM, get_liunian
+from app.engine.paipan import paipan, paipan_simple, get_shishen, ELEM_RELATIONS, STEM_ELEM, get_liunian, get_liuyue, get_liuri
 from app.knowledge.base import (
     DAYMASTER_DESC, MONTH_BRANCH_DESC,
     KU_DESC, MA_DESC, HUA_DESC,
@@ -33,7 +33,7 @@ def generate_report(year, month, day, shichen, gender, name=''):
     """生成完整命盤報告"""
     data = paipan(year, month, day, shichen, gender, name)
 
-    today_year = datetime.date.today().year
+    today = datetime.date.today()
     life_scores = _life_scores(data)
     report = {
         'basic': _basic_info(data),
@@ -47,9 +47,11 @@ def generate_report(year, month, day, shichen, gender, name=''):
         'special_combos': data['特殊組合'],
         'health': _health(data),
         'liunian': {
-            'current': _liunian(data, today_year, life_scores),
-            'preview': _liunian_preview(data, today_year, 5, life_scores),
+            'current': _liunian(data, today.year, life_scores),
+            'preview': _liunian_preview(data, today.year, 5, life_scores),
         },
+        'liuyue': _liuyue_card(data, today.year, today.month, life_scores),
+        'liuri': _liuri_card(data, today.year, today.month, today.day, life_scores),
         'raw': data,
     }
     return report
@@ -81,14 +83,7 @@ def _liunian(data, target_year, life_scores=None):
         ln['is_good_luck'],
     )
 
-    # 六面向流年分數 = 先天分數 + 十神 delta + 走運加分
-    deltas = LIUNIAN_DIM_SCORE.get(ss, {})
-    luck_bonus = 5 if ln['is_good_luck'] else 0
-    dims = ['感情', '事業', '金錢', '健康', '人際', '家庭']
-    dim_scores = {
-        d: max(15, min(95, life_scores.get(d, 50) + deltas.get(d, 0) + luck_bonus))
-        for d in dims
-    }
+    dim_scores = _fortune_dim_scores(ss, ln['is_good_luck'], life_scores, 1.0)
 
     return {
         'year': ln['year'],
@@ -116,6 +111,106 @@ def _liunian_preview(data, start_year, count=5, life_scores=None):
     if life_scores is None:
         life_scores = _life_scores(data)
     return [_liunian(data, y, life_scores) for y in range(start_year, start_year + count)]
+
+
+def _fortune_dim_scores(ss, is_good_luck, life_scores, scale=1.0):
+    """計算流年/流月/流日的六面向分數"""
+    deltas = LIUNIAN_DIM_SCORE.get(ss, {})
+    luck_bonus = 5 * scale if is_good_luck else 0
+    dims = ['感情', '事業', '金錢', '健康', '人際', '家庭']
+    return {
+        d: max(15, min(95, int(life_scores.get(d, 50) + deltas.get(d, 0) * scale + luck_bonus)))
+        for d in dims
+    }
+
+
+def _liuyue_card(data, year, month, life_scores=None):
+    """組裝當月流月卡片資料"""
+    day_stem = data['日主']
+    is_strong = (data['身強身弱'] == '身強')
+    base_ss = [s for s in [
+        data['十神'].get('年柱'),
+        data['十神'].get('月柱'),
+        data['十神'].get('時柱'),
+    ] if s]
+
+    if life_scores is None:
+        life_scores = _life_scores(data)
+
+    ln = get_liuyue(year, month, day_stem, base_ss, is_strong)
+    ss = ln['shishen']
+    desc = LIUNIAN_DESC.get(ss, {})
+    rating = calc_star_rating(
+        ss, is_strong,
+        [c['name'] for c in ln['new_combos']],
+        ln['is_good_luck'],
+    )
+
+    return {
+        'year': year,
+        'month': month,
+        'gz': ln['gz'],
+        'friendly_label': SHISHEN_FRIENDLY.get(ss, ''),
+        'stars': rating['stars'],
+        'score': rating['score'],
+        'star_desc': rating['desc'],
+        'overall': desc.get('overall', ''),
+        'love':    desc.get('love', ''),
+        'career':  desc.get('career', ''),
+        'health':  desc.get('health', ''),
+        'money':   desc.get('money', ''),
+        'family':  desc.get('family', ''),
+        'dim_scores': _fortune_dim_scores(ss, ln['is_good_luck'], life_scores, 0.5),
+        'new_combos': [
+            {'friendly_name': c.get('friendly_name', ''), 'warning': c.get('warning', '')}
+            for c in ln['new_combos']
+        ],
+    }
+
+
+def _liuri_card(data, year, month, day, life_scores=None):
+    """組裝當日流日卡片資料"""
+    day_stem = data['日主']
+    is_strong = (data['身強身弱'] == '身強')
+    base_ss = [s for s in [
+        data['十神'].get('年柱'),
+        data['十神'].get('月柱'),
+        data['十神'].get('時柱'),
+    ] if s]
+
+    if life_scores is None:
+        life_scores = _life_scores(data)
+
+    ln = get_liuri(year, month, day, day_stem, base_ss, is_strong)
+    ss = ln['shishen']
+    desc = LIUNIAN_DESC.get(ss, {})
+    rating = calc_star_rating(
+        ss, is_strong,
+        [c['name'] for c in ln['new_combos']],
+        ln['is_good_luck'],
+    )
+
+    return {
+        'year': year,
+        'month': month,
+        'day': day,
+        'gz': ln['gz'],
+        'friendly_label': SHISHEN_FRIENDLY.get(ss, ''),
+        'stars': rating['stars'],
+        'score': rating['score'],
+        'star_desc': rating['desc'],
+        'overall': desc.get('overall', ''),
+        'love':    desc.get('love', ''),
+        'career':  desc.get('career', ''),
+        'health':  desc.get('health', ''),
+        'money':   desc.get('money', ''),
+        'family':  desc.get('family', ''),
+        'dim_scores': _fortune_dim_scores(ss, ln['is_good_luck'], life_scores, 0.25),
+        'new_combos': [
+            {'friendly_name': c.get('friendly_name', ''), 'warning': c.get('warning', '')}
+            for c in ln['new_combos']
+        ],
+    }
 
 
 def _life_scores(data):
