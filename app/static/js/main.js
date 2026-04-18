@@ -403,7 +403,9 @@ function renderReport(data) {
     `<p class="elem-note">${n}</p>`
   ).join('');
 
-  // ── 流年運勢 ──
+  // ── 流日 / 流月 / 流年運勢 ──
+  if (data.liuri) renderLiuri(data.liuri);
+  if (data.liuyue) renderLiuyue(data.liuyue);
   if (data.liunian) renderLiunian(data.liunian);
 
   // ── Profile ──
@@ -624,6 +626,105 @@ function expandLiunianYear(idx) {
     </div>`;
 
   requestAnimationFrame(() => detailEl.classList.add('liunian-year-detail-open'));
+}
+
+// ══════════════════════════════════════
+// 流月能量
+// ══════════════════════════════════════
+function renderLiuyue(liuyue) {
+  const el = document.getElementById('liuyue-current');
+  if (!liuyue || !el) return;
+
+  const fields = [
+    ['整體', liuyue.overall],
+    ['感情', liuyue.love],
+    ['事業', liuyue.career],
+    ['金錢', liuyue.money],
+    ['健康', liuyue.health],
+    ['家庭', liuyue.family],
+  ].filter(([_, v]) => v);
+
+  const fieldsHtml = fields.map(([k, v]) =>
+    `<div class="liunian-field">
+      <span class="liunian-field-label">${k}</span>
+      <span class="liunian-field-text">${v}</span>
+    </div>`
+  ).join('');
+
+  const combosHtml = (liuyue.new_combos || []).map(c =>
+    `<div class="liunian-combo-warning">
+      <strong>${c.friendly_name}</strong>
+      <span>${c.warning}</span>
+    </div>`
+  ).join('');
+
+  const radarHtml = (liuyue.dim_scores && STATE.reportData?.life_scores)
+    ? renderLiunianRadar(STATE.reportData.life_scores, liuyue.dim_scores, 'month-' + liuyue.year + '-' + liuyue.month)
+    : '';
+
+  el.innerHTML = `
+    <div class="liunian-hero">
+      <div class="liunian-hero-top">
+        <span class="liunian-year">${liuyue.year}/${String(liuyue.month).padStart(2,'0')}</span>
+        <span class="liunian-gz">${liuyue.gz}</span>
+      </div>
+      <div class="liunian-stars">${liuyue.stars} <span class="liunian-star-desc">${liuyue.star_desc}</span></div>
+      <div class="liunian-label">${liuyue.friendly_label}</div>
+    </div>
+    ${radarHtml}
+    <div class="liunian-fields">${fieldsHtml}</div>
+    ${combosHtml ? `<div class="liunian-combos">${combosHtml}</div>` : ''}
+  `;
+}
+
+// ══════════════════════════════════════
+// 流日能量
+// ══════════════════════════════════════
+function renderLiuri(liuri) {
+  const el = document.getElementById('liuri-current');
+  if (!liuri || !el) return;
+
+  const fields = [
+    ['整體', liuri.overall],
+    ['感情', liuri.love],
+    ['事業', liuri.career],
+    ['金錢', liuri.money],
+    ['健康', liuri.health],
+    ['家庭', liuri.family],
+  ].filter(([_, v]) => v);
+
+  const fieldsHtml = fields.map(([k, v]) =>
+    `<div class="liunian-field">
+      <span class="liunian-field-label">${k}</span>
+      <span class="liunian-field-text">${v}</span>
+    </div>`
+  ).join('');
+
+  const combosHtml = (liuri.new_combos || []).map(c =>
+    `<div class="liunian-combo-warning">
+      <strong>${c.friendly_name}</strong>
+      <span>${c.warning}</span>
+    </div>`
+  ).join('');
+
+  const radarHtml = (liuri.dim_scores && STATE.reportData?.life_scores)
+    ? renderLiunianRadar(STATE.reportData.life_scores, liuri.dim_scores, 'day-' + liuri.year + '-' + liuri.month + '-' + liuri.day)
+    : '';
+
+  const dateStr = `${liuri.year}/${String(liuri.month).padStart(2,'0')}/${String(liuri.day).padStart(2,'0')}`;
+  el.innerHTML = `
+    <div class="liunian-hero">
+      <div class="liunian-hero-top">
+        <span class="liunian-year" style="font-size:22px">${dateStr}</span>
+        <span class="liunian-gz">${liuri.gz}</span>
+      </div>
+      <div class="liunian-stars">${liuri.stars} <span class="liunian-star-desc">${liuri.star_desc}</span></div>
+      <div class="liunian-label">${liuri.friendly_label}</div>
+    </div>
+    ${radarHtml}
+    <div class="liunian-fields">${fieldsHtml}</div>
+    ${combosHtml ? `<div class="liunian-combos">${combosHtml}</div>` : ''}
+  `;
 }
 
 // ══════════════════════════════════════
