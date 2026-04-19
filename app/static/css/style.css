@@ -343,6 +343,11 @@ select:focus,input:focus{outline:none;border-color:var(--gold);background:#fff;b
 .four-pillars{
   display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:4px;
   animation:fadeUp 0.5s ease-out 0.3s both;
+  transition:max-height 0.35s ease,opacity 0.3s ease,margin 0.3s ease;
+  overflow:hidden;
+}
+.four-pillars.debug-hidden{
+  max-height:0;opacity:0;margin:0;pointer-events:none;
 }
 .pillar-card{
   background:#fff;border:1.5px solid var(--border);

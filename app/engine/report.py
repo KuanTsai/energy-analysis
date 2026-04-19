@@ -88,6 +88,7 @@ def _liunian(data, target_year, life_scores=None):
     return {
         'year': ln['year'],
         'gz': ln['gz'],
+        'shishen': ss,
         'friendly_label': SHISHEN_FRIENDLY.get(ss, ''),
         'stars': rating['stars'],
         'score': rating['score'],
@@ -150,6 +151,7 @@ def _liuyue_card(data, year, month, life_scores=None):
         'year': year,
         'month': month,
         'gz': ln['gz'],
+        'shishen': ss,
         'friendly_label': SHISHEN_FRIENDLY.get(ss, ''),
         'stars': rating['stars'],
         'score': rating['score'],
@@ -195,6 +197,7 @@ def _liuri_card(data, year, month, day, life_scores=None):
         'month': month,
         'day': day,
         'gz': ln['gz'],
+        'shishen': ss,
         'friendly_label': SHISHEN_FRIENDLY.get(ss, ''),
         'stars': rating['stars'],
         'score': rating['score'],
