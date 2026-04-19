@@ -149,38 +149,6 @@
         <div id="dim-detail"></div>
       </div>
 
-      <!-- 五行 -->
-      <div class="card">
-        <p class="card-title">五行頻率分佈</p>
-        <div id="elem-pills"></div>
-        <div id="elem-notes"></div>
-      </div>
-
-      <!-- 今日能量 -->
-      <div class="card">
-        <p class="card-title">今日能量</p>
-        <div id="liuri-current"></div>
-      </div>
-
-      <!-- 本月能量 -->
-      <div class="card">
-        <p class="card-title">本月能量</p>
-        <div id="liuyue-current"></div>
-      </div>
-
-      <!-- 今年能量 -->
-      <div class="card">
-        <p class="card-title">今年能量</p>
-        <div id="liunian-current"></div>
-      </div>
-
-      <!-- 近 5 年走勢 -->
-      <div class="card">
-        <p class="card-title">近 5 年走勢</p>
-        <div id="liunian-preview"></div>
-        <div id="liunian-year-detail"></div>
-      </div>
-
       <!-- 預約 -->
       <div class="lock-overlay">
         <div class="lock-icon">🔒</div>
@@ -196,6 +164,56 @@
     <div class="bottom-nav">
       <div class="nav-item active" onclick="switchTab('page-report', this)">
         <div class="nav-icon">◈</div><div class="nav-label">命盤</div>
+      </div>
+      <div class="nav-item" onclick="switchTab('page-fortune', this)">
+        <div class="nav-icon">☆</div><div class="nav-label">運勢</div>
+      </div>
+      <div class="nav-item" onclick="switchTab('page-people', this)">
+        <div class="nav-icon">♡</div><div class="nav-label">人物</div>
+      </div>
+      <div class="nav-item" onclick="switchTab('page-profile', this)">
+        <div class="nav-icon">◉</div><div class="nav-label">我的</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ FORTUNE 運勢 ═══ -->
+  <div class="page" id="page-fortune">
+    <div class="scroll">
+      <div class="fortune-header">
+        <p class="section-heading" style="margin-bottom:4px">運勢總覽</p>
+        <p class="section-desc" style="margin-bottom:0">根據你的能量頻率，解讀不同時間尺度的運勢走向</p>
+      </div>
+
+      <!-- 日/月/年 tab -->
+      <div class="fortune-tab-wrap">
+        <div class="fortune-tab-row">
+          <button class="fortune-tab active" data-ft="day" onclick="switchFortune('day',this)">今日</button>
+          <button class="fortune-tab" data-ft="month" onclick="switchFortune('month',this)">本月</button>
+          <button class="fortune-tab" data-ft="year" onclick="switchFortune('year',this)">今年</button>
+        </div>
+      </div>
+
+      <div class="card" id="fortune-card">
+        <div id="fortune-content"></div>
+      </div>
+
+      <!-- 近 5 年走勢 -->
+      <div class="card">
+        <p class="card-title">近 5 年走勢</p>
+        <div id="liunian-preview"></div>
+        <div id="liunian-year-detail"></div>
+      </div>
+
+      <div style="height:100px"></div>
+    </div>
+
+    <div class="bottom-nav">
+      <div class="nav-item" onclick="switchTab('page-report', this)">
+        <div class="nav-icon">◈</div><div class="nav-label">命盤</div>
+      </div>
+      <div class="nav-item active" onclick="switchTab('page-fortune', this)">
+        <div class="nav-icon">☆</div><div class="nav-label">運勢</div>
       </div>
       <div class="nav-item" onclick="switchTab('page-people', this)">
         <div class="nav-icon">♡</div><div class="nav-label">人物</div>
@@ -252,6 +270,9 @@
       <div class="nav-item" onclick="switchTab('page-report', this)">
         <div class="nav-icon">◈</div><div class="nav-label">命盤</div>
       </div>
+      <div class="nav-item" onclick="switchTab('page-fortune', this)">
+        <div class="nav-icon">☆</div><div class="nav-label">運勢</div>
+      </div>
       <div class="nav-item active" onclick="switchTab('page-people', this)">
         <div class="nav-icon">♡</div><div class="nav-label">人物</div>
       </div>
@@ -292,6 +313,9 @@
     <div class="bottom-nav">
       <div class="nav-item" onclick="switchTab('page-report', this)">
         <div class="nav-icon">◈</div><div class="nav-label">命盤</div>
+      </div>
+      <div class="nav-item" onclick="switchTab('page-fortune', this)">
+        <div class="nav-icon">☆</div><div class="nav-label">運勢</div>
       </div>
       <div class="nav-item" onclick="switchTab('page-people', this)">
         <div class="nav-icon">♡</div><div class="nav-label">人物</div>
