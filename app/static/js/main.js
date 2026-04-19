@@ -330,7 +330,7 @@ function renderDimContent(dim, data) {
 // 渲染報告
 // ══════════════════════════════════════
 function renderReport(data) {
-  const { basic, life_scores, summary, personality, elements, ku_ma_hua, shishen, branch_relations, special_combos, health } = data;
+  const { basic, life_scores, summary, personality } = data;
 
   // ── 基本資訊 ──
   const name = basic.name || '匿名使用者';
@@ -386,27 +386,9 @@ function renderReport(data) {
   const defaultBtn = document.querySelector(`.dim-btn[data-dim="${defaultDim}"]`);
   if (defaultBtn) switchDim(defaultDim, defaultBtn);
 
-  // ── 五行 Pills ──
-  const elems = ['木','火','土','金','水'];
-  document.getElementById('elem-pills').innerHTML =
-    `<div class="elem-pills-row">` +
-    elems.map(e => {
-      const pct = elements.percent[e] || 0;
-      const color = ELEM_COLOR[e];
-      return `<div class="elem-pill" style="border-color:${color}33;background:${color}11">
-        <span class="elem-pill-char" style="color:${color}">${e}</span>
-        <span class="elem-pill-pct">${pct}%</span>
-      </div>`;
-    }).join('') +
-    `</div>`;
-  document.getElementById('elem-notes').innerHTML = (elements.notes || []).map(n =>
-    `<p class="elem-note">${n}</p>`
-  ).join('');
+  // ── 運勢頁渲染 ──
+  renderFortunePage(data);
 
-  // ── 流日 / 流月 / 流年運勢 ──
-  if (data.liuri) renderLiuri(data.liuri);
-  if (data.liuyue) renderLiuyue(data.liuyue);
-  if (data.liunian) renderLiunian(data.liunian);
 
   // ── Profile ──
   document.getElementById('pr-avatar').textContent = name[0] || '元';
@@ -493,58 +475,60 @@ function renderLiunianRadar(baseScores, yearScores, idSuffix) {
 }
 
 // ══════════════════════════════════════
-// 流年運勢（今年能量 + 近 5 年走勢）
+// 運勢頁（日/月/年 tab + 近 5 年）
 // ══════════════════════════════════════
-function renderLiunian(liunian) {
-  const cur = liunian.current;
-  const curEl = document.getElementById('liunian-current');
-  if (cur && curEl) {
-    const fields = [
-      ['整體', cur.overall],
-      ['感情', cur.love],
-      ['事業', cur.career],
-      ['金錢', cur.money],
-      ['健康', cur.health],
-      ['家庭', cur.family],
-    ].filter(([_, v]) => v);
+let _currentFortuneTab = 'day';
 
-    const fieldsHtml = fields.map(([k, v]) =>
-      `<div class="liunian-field">
-        <span class="liunian-field-label">${k}</span>
-        <span class="liunian-field-text">${v}</span>
-      </div>`
-    ).join('');
+function renderFortuneCard(item, titleStr, idSuffix) {
+  if (!item) return '';
+  const fields = [
+    ['整體', item.overall],
+    ['感情', item.love],
+    ['事業', item.career],
+    ['金錢', item.money],
+    ['健康', item.health],
+    ['家庭', item.family],
+  ].filter(([_, v]) => v);
 
-    const combosHtml = (cur.new_combos || []).map(c =>
-      `<div class="liunian-combo-warning">
-        <strong>${c.friendly_name}</strong>
-        <span>${c.warning}</span>
-      </div>`
-    ).join('');
+  const fieldsHtml = fields.map(([k, v]) =>
+    `<div class="liunian-field">
+      <span class="liunian-field-label">${k}</span>
+      <span class="liunian-field-text">${v}</span>
+    </div>`
+  ).join('');
 
-    const radarHtml = (cur.dim_scores && STATE.reportData?.life_scores)
-      ? renderLiunianRadar(STATE.reportData.life_scores, cur.dim_scores, String(cur.year))
-      : '';
+  const combosHtml = (item.new_combos || []).map(c =>
+    `<div class="liunian-combo-warning">
+      <strong>${c.friendly_name}</strong>
+      <span>${c.warning}</span>
+    </div>`
+  ).join('');
 
-    curEl.innerHTML = `
-      <div class="liunian-hero">
-        <div class="liunian-hero-top">
-          <span class="liunian-year">${cur.year}</span>
-          <span class="liunian-gz">${cur.gz}</span>
-        </div>
-        <div class="liunian-stars">${cur.stars} <span class="liunian-star-desc">${cur.star_desc}</span></div>
-        <div class="liunian-label">${cur.friendly_label}</div>
+  const radarHtml = (item.dim_scores && STATE.reportData?.life_scores)
+    ? renderLiunianRadar(STATE.reportData.life_scores, item.dim_scores, idSuffix)
+    : '';
+
+  return `
+    <div class="liunian-hero">
+      <div class="liunian-hero-top">
+        <span class="liunian-year" style="font-size:${titleStr.length > 7 ? 22 : 30}px">${titleStr}</span>
+        <span class="liunian-gz">${item.gz}</span>
       </div>
-      ${radarHtml}
-      <div class="liunian-fields">${fieldsHtml}</div>
-      ${combosHtml ? `<div class="liunian-combos">${combosHtml}</div>` : ''}
-    `;
-  }
+      <div class="liunian-stars">${item.stars} <span class="liunian-star-desc">${item.star_desc}</span></div>
+      <div class="liunian-label">${item.friendly_label}</div>
+    </div>
+    ${radarHtml}
+    <div class="liunian-fields">${fieldsHtml}</div>
+    ${combosHtml ? `<div class="liunian-combos">${combosHtml}</div>` : ''}
+  `;
+}
 
+function renderFortunePage(data) {
+  // 近 5 年 preview
   const previewEl = document.getElementById('liunian-preview');
-  if (previewEl && liunian.preview) {
+  if (previewEl && data.liunian?.preview) {
     previewEl.innerHTML = `<div class="liunian-preview-row">` +
-      liunian.preview.map((p, idx) => `
+      data.liunian.preview.map((p, idx) => `
         <div class="liunian-preview-item" onclick="expandLiunianYear(${idx})" data-year-idx="${idx}">
           <div class="liunian-preview-year">${p.year}</div>
           <div class="liunian-preview-gz">${p.gz}</div>
@@ -556,6 +540,34 @@ function renderLiunian(liunian) {
       `</div>`;
   }
 
+  // 預設顯示今日
+  switchFortune('day', document.querySelector('.fortune-tab[data-ft="day"]'));
+}
+
+function switchFortune(tab, btnEl) {
+  _currentFortuneTab = tab;
+  document.querySelectorAll('.fortune-tab').forEach(b => b.classList.remove('active'));
+  if (btnEl) btnEl.classList.add('active');
+
+  const contentEl = document.getElementById('fortune-content');
+  if (!contentEl || !STATE.reportData) return;
+
+  const data = STATE.reportData;
+  let html = '';
+
+  if (tab === 'day' && data.liuri) {
+    const d = data.liuri;
+    const dateStr = `${d.year}/${String(d.month).padStart(2,'0')}/${String(d.day).padStart(2,'0')}`;
+    html = renderFortuneCard(d, dateStr, 'day-' + d.year + '-' + d.month + '-' + d.day);
+  } else if (tab === 'month' && data.liuyue) {
+    const m = data.liuyue;
+    html = renderFortuneCard(m, `${m.year}/${String(m.month).padStart(2,'0')}`, 'month-' + m.year + '-' + m.month);
+  } else if (tab === 'year' && data.liunian?.current) {
+    const y = data.liunian.current;
+    html = renderFortuneCard(y, String(y.year), 'year-' + y.year);
+  }
+
+  contentEl.innerHTML = html;
 }
 
 let _liunianExpandedIdx = -1;
@@ -567,7 +579,6 @@ function expandLiunianYear(idx) {
   const detailEl = document.getElementById('liunian-year-detail');
   if (!detailEl) return;
 
-  // 若點同一格則收合
   if (_liunianExpandedIdx === idx) {
     _liunianExpandedIdx = -1;
     detailEl.classList.remove('liunian-year-detail-open');
@@ -577,7 +588,6 @@ function expandLiunianYear(idx) {
   }
   _liunianExpandedIdx = idx;
 
-  // 更新 active 樣式
   document.querySelectorAll('.liunian-preview-item').forEach((el, i) => {
     el.classList.toggle('active', i === idx);
   });
@@ -626,105 +636,6 @@ function expandLiunianYear(idx) {
     </div>`;
 
   requestAnimationFrame(() => detailEl.classList.add('liunian-year-detail-open'));
-}
-
-// ══════════════════════════════════════
-// 流月能量
-// ══════════════════════════════════════
-function renderLiuyue(liuyue) {
-  const el = document.getElementById('liuyue-current');
-  if (!liuyue || !el) return;
-
-  const fields = [
-    ['整體', liuyue.overall],
-    ['感情', liuyue.love],
-    ['事業', liuyue.career],
-    ['金錢', liuyue.money],
-    ['健康', liuyue.health],
-    ['家庭', liuyue.family],
-  ].filter(([_, v]) => v);
-
-  const fieldsHtml = fields.map(([k, v]) =>
-    `<div class="liunian-field">
-      <span class="liunian-field-label">${k}</span>
-      <span class="liunian-field-text">${v}</span>
-    </div>`
-  ).join('');
-
-  const combosHtml = (liuyue.new_combos || []).map(c =>
-    `<div class="liunian-combo-warning">
-      <strong>${c.friendly_name}</strong>
-      <span>${c.warning}</span>
-    </div>`
-  ).join('');
-
-  const radarHtml = (liuyue.dim_scores && STATE.reportData?.life_scores)
-    ? renderLiunianRadar(STATE.reportData.life_scores, liuyue.dim_scores, 'month-' + liuyue.year + '-' + liuyue.month)
-    : '';
-
-  el.innerHTML = `
-    <div class="liunian-hero">
-      <div class="liunian-hero-top">
-        <span class="liunian-year">${liuyue.year}/${String(liuyue.month).padStart(2,'0')}</span>
-        <span class="liunian-gz">${liuyue.gz}</span>
-      </div>
-      <div class="liunian-stars">${liuyue.stars} <span class="liunian-star-desc">${liuyue.star_desc}</span></div>
-      <div class="liunian-label">${liuyue.friendly_label}</div>
-    </div>
-    ${radarHtml}
-    <div class="liunian-fields">${fieldsHtml}</div>
-    ${combosHtml ? `<div class="liunian-combos">${combosHtml}</div>` : ''}
-  `;
-}
-
-// ══════════════════════════════════════
-// 流日能量
-// ══════════════════════════════════════
-function renderLiuri(liuri) {
-  const el = document.getElementById('liuri-current');
-  if (!liuri || !el) return;
-
-  const fields = [
-    ['整體', liuri.overall],
-    ['感情', liuri.love],
-    ['事業', liuri.career],
-    ['金錢', liuri.money],
-    ['健康', liuri.health],
-    ['家庭', liuri.family],
-  ].filter(([_, v]) => v);
-
-  const fieldsHtml = fields.map(([k, v]) =>
-    `<div class="liunian-field">
-      <span class="liunian-field-label">${k}</span>
-      <span class="liunian-field-text">${v}</span>
-    </div>`
-  ).join('');
-
-  const combosHtml = (liuri.new_combos || []).map(c =>
-    `<div class="liunian-combo-warning">
-      <strong>${c.friendly_name}</strong>
-      <span>${c.warning}</span>
-    </div>`
-  ).join('');
-
-  const radarHtml = (liuri.dim_scores && STATE.reportData?.life_scores)
-    ? renderLiunianRadar(STATE.reportData.life_scores, liuri.dim_scores, 'day-' + liuri.year + '-' + liuri.month + '-' + liuri.day)
-    : '';
-
-  const dateStr = `${liuri.year}/${String(liuri.month).padStart(2,'0')}/${String(liuri.day).padStart(2,'0')}`;
-  el.innerHTML = `
-    <div class="liunian-hero">
-      <div class="liunian-hero-top">
-        <span class="liunian-year" style="font-size:22px">${dateStr}</span>
-        <span class="liunian-gz">${liuri.gz}</span>
-      </div>
-      <div class="liunian-stars">${liuri.stars} <span class="liunian-star-desc">${liuri.star_desc}</span></div>
-      <div class="liunian-label">${liuri.friendly_label}</div>
-    </div>
-    ${radarHtml}
-    <div class="liunian-fields">${fieldsHtml}</div>
-    ${combosHtml ? `<div class="liunian-combos">${combosHtml}</div>` : ''}
-  `;
 }
 
 // ══════════════════════════════════════
