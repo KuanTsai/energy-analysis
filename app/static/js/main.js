@@ -339,13 +339,16 @@ function renderReport(data) {
 
   const pillars = basic.pillars;
   const code = ['年柱','月柱','日柱','時柱'].map(p => pillars[p]['干支']).join(' ');
-  document.getElementById('r-code').textContent = basic.birthday + '　' + code;
+  STATE._debugCode = code;
+  document.getElementById('r-code').textContent = basic.birthday;
   document.getElementById('r-daymaster').textContent = basic.day_stem_label || '核心能量';
   document.getElementById('r-sw').textContent = basic.strong_weak_label || '—';
 
-  // ── 四柱 ──
+  // ── 四柱（預設隱藏，點頭像 5 次可切換顯示）──
   const pillarLabels = { '年柱':'兒童時代', '月柱':'求學時代', '日柱':'創業時代', '時柱':'老人時代' };
-  document.getElementById('four-pillars').innerHTML = ['年柱','月柱','日柱','時柱'].map(p => {
+  const fpEl = document.getElementById('four-pillars');
+  fpEl.classList.add('debug-hidden');
+  fpEl.innerHTML = ['年柱','月柱','日柱','時柱'].map(p => {
     const pl = pillars[p];
     const stemColor = ELEM_COLOR[pl['五行干']] || '#3a3560';
     const branchColor = ELEM_COLOR[pl['五行支']] || '#ff7fb0';
@@ -393,7 +396,7 @@ function renderReport(data) {
   // ── Profile ──
   document.getElementById('pr-avatar').textContent = name[0] || '元';
   document.getElementById('pr-name').textContent = name;
-  document.getElementById('pr-bazi').textContent = code;
+  document.getElementById('pr-bazi').textContent = basic.birthday;
 }
 
 // ══════════════════════════════════════
@@ -512,7 +515,7 @@ function renderFortuneCard(item, titleStr, idSuffix) {
     <div class="liunian-hero">
       <div class="liunian-hero-top">
         <span class="liunian-year" style="font-size:${titleStr.length > 7 ? 22 : 30}px">${titleStr}</span>
-        <span class="liunian-gz">${item.gz}</span>
+        <span class="liunian-gz">${item.shishen || ''}</span>
       </div>
       <div class="liunian-stars">${item.stars} <span class="liunian-star-desc">${item.star_desc}</span></div>
       <div class="liunian-label">${item.friendly_label}</div>
@@ -531,7 +534,7 @@ function renderFortunePage(data) {
       data.liunian.preview.map((p, idx) => `
         <div class="liunian-preview-item" onclick="expandLiunianYear(${idx})" data-year-idx="${idx}">
           <div class="liunian-preview-year">${p.year}</div>
-          <div class="liunian-preview-gz">${p.gz}</div>
+          <div class="liunian-preview-gz">${p.shishen || ''}</div>
           <div class="liunian-preview-stars">${p.stars}</div>
           <div class="liunian-preview-label">${p.friendly_label}</div>
           <div class="liunian-preview-overall">${p.overall}</div>
@@ -617,7 +620,7 @@ function expandLiunianYear(idx) {
     <div class="liunian-year-detail-inner">
       <div class="liunian-year-detail-header">
         <span class="liunian-year">${p.year}</span>
-        <span class="liunian-gz" style="font-size:16px;margin-left:8px">${p.gz}</span>
+        <span class="liunian-gz" style="font-size:16px;margin-left:8px">${p.shishen || ''}</span>
         <span style="flex:1"></span>
         <span class="liunian-stars" style="font-size:14px">${p.stars}</span>
         <span class="liunian-star-desc">${p.star_desc}</span>
@@ -743,7 +746,31 @@ function renderRelationship(data, otherName) {
 // ══════════════════════════════════════
 // 初始化
 // ══════════════════════════════════════
+// ══════════════════════════════════════
+// 隱藏八字格 · 點頭像 5 次切換
+// ══════════════════════════════════════
+let _debugTaps = 0;
+let _debugTimer = null;
+let _debugVisible = false;
+
+function onAvatarTap() {
+  _debugTaps++;
+  clearTimeout(_debugTimer);
+  _debugTimer = setTimeout(() => { _debugTaps = 0; }, 2000);
+  if (_debugTaps >= 5) {
+    _debugTaps = 0;
+    _debugVisible = !_debugVisible;
+    const fp = document.getElementById('four-pillars');
+    const rc = document.getElementById('r-code');
+    if (fp) fp.classList.toggle('debug-hidden', !_debugVisible);
+    if (rc) rc.textContent = _debugVisible
+      ? STATE.reportData?.basic?.birthday + '　' + (STATE._debugCode || '')
+      : (STATE.reportData?.basic?.birthday || '');
+  }
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   initForm();
   initPeopleForm();
+  document.getElementById('r-avatar').addEventListener('click', onAvatarTap);
 });
