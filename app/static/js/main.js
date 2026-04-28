@@ -8,6 +8,10 @@ let STATE = {
   scene: 'love',
 };
 
+function dbg(text) {
+  return `<span class="dbg">[${text}]</span>`;
+}
+
 // ══════════════════════════════════════
 // 頁面導航
 // ══════════════════════════════════════
@@ -212,9 +216,11 @@ function relBlock(r) {
     '六衝': 'var(--coral)', '六害': 'var(--yellow)', '自刑': 'var(--coral)',
   };
   const color = typeColors[r.type] || 'var(--text2)';
+  const brStr = Array.isArray(r.branches) ? r.branches.join('–') : '';
+  const pillStr = r.pillars ? `${r.pillars[0]}↔${r.pillars[1]}` : '';
   return `
     <div class="relation-block">
-      <div class="relation-type" style="color:${color}">${r.friendly_type || ''}${r.story ? ' · ' + r.story : ''}</div>
+      <div class="relation-type" style="color:${color}">${r.friendly_type || ''}${r.story ? ' · ' + r.story : ''} ${dbg(r.type + ' ' + brStr + ' ' + pillStr)}</div>
       <div class="relation-desc">${r.summary || r.desc}</div>
     </div>`;
 }
@@ -249,7 +255,7 @@ function renderDimContent(dim, data) {
     const hua = ku_ma_hua['花'];
     const rels = branch_relations.filter(r => r.dims && r.dims.includes('感情'));
     return scoreBadge
-      + block('感情能量',
+      + block('感情能量 ' + dbg('月柱十神:' + (ss?.shishen || '無')),
           text(ss ? ss.love : '—') + crossNote(ss?.cross_note))
       + block(`人緣桃花 · 花 ${hua.count} 個`,
           text(hua.desc))
@@ -263,9 +269,9 @@ function renderDimContent(dim, data) {
     const ss_h = shishen['時柱'];
     const ma = ku_ma_hua['馬'];
     return scoreBadge
-      + block('事業能量 · 求學成長期',
+      + block('事業能量 · 求學成長期 ' + dbg('月柱十神:' + (ss_m?.shishen || '無')),
           text(ss_m ? ss_m.career : '—') + crossNote(ss_m?.cross_note))
-      + (ss_h ? block('事業能量 · 創業老年期',
+      + (ss_h ? block('事業能量 · 創業老年期 ' + dbg('時柱十神:' + ss_h.shishen),
           text(ss_h.career) + crossNote(ss_h?.cross_note) + advice(ss_h?.advice)) : '')
       + block(`行動力 · 馬 ${ma.count} 個`, text(ma.desc));
   }
@@ -278,12 +284,12 @@ function renderDimContent(dim, data) {
       ['比肩奪偏財','劫財奪正財'].includes(c.name));
     return scoreBadge
       + block(`理財能力 · 庫 ${ku.count} 個`, text(ku.desc))
-      + (ss_m ? block('財運特質',
+      + (ss_m ? block('財運特質 ' + dbg('月柱十神:' + ss_m.shishen),
           text(ss_m.money) + advice(ss_m.advice)) : '')
       + (money_combos.length ? block('⚠ 注意事項',
           money_combos.map(c =>
             `<p class="analysis-text" style="margin-bottom:6px">
-              <strong style="color:var(--coral)">${c.friendly_name || ''}</strong> — ${c.warning}
+              <strong style="color:var(--coral)">${c.friendly_name || ''}</strong> ${dbg(c.name)} — ${c.warning}
             </p>`).join(''), 'var(--coral)') : '');
   }
 
@@ -291,9 +297,12 @@ function renderDimContent(dim, data) {
   if (dim === '健康') {
     const warn_combos = special_combos.filter(c => c.name === '梟印奪食');
     const health_rels = branch_relations.filter(r => r.dims && r.dims.includes('健康'));
+    const dm = data.basic?.day_stem || '';
+    const mb = data.basic?.pillars?.['月柱']?.['地支'] || '';
     return scoreBadge
-      + block('健康能量分析', text(health.desc))
-      + (warn_combos.length ? block('⚠ 特別注意',
+      + block('健康能量分析 ' + dbg('日主:' + dm + ' 月支:' + mb + ' ' + (data.basic?.strong_weak || '')),
+          text(health.desc))
+      + (warn_combos.length ? block('⚠ 特別注意 ' + dbg('梟印奪食'),
           warn_combos.map(c => text(c.warning)).join(''), 'var(--coral)') : '')
       + (health_rels.length ? block('健康面向的柱位能量',
           health_rels.map(r => relBlock(r)).join('')) : '');
@@ -306,7 +315,8 @@ function renderDimContent(dim, data) {
     const rels = branch_relations.filter(r => r.dims && r.dims.includes('人際'));
     return scoreBadge
       + block(`人緣特質 · 花 ${hua.count} 個`, text(hua.desc))
-      + (ss_m ? block('人際互動', text(ss_m.interpersonal)) : '')
+      + (ss_m ? block('人際互動 ' + dbg('月柱十神:' + ss_m.shishen),
+          text(ss_m.interpersonal)) : '')
       + (rels.length ? block('人際面向的柱位能量',
           rels.map(r => relBlock(r)).join('')) : '');
   }
@@ -316,9 +326,10 @@ function renderDimContent(dim, data) {
     const ss_y = shishen['年柱'];
     const fam_rels = branch_relations.filter(r => r.dims && r.dims.includes('家庭'));
     return scoreBadge
-      + (ss_y ? block('原生家庭能量 · 0–16 歲',
+      + (ss_y ? block('原生家庭能量 · 0–16 歲 ' + dbg('年柱十神:' + ss_y.shishen),
           text(ss_y.core) + crossNote(ss_y?.cross_note)) : '')
-      + (ss_y ? block('與長輩的互動', text(ss_y.interpersonal)) : '')
+      + (ss_y ? block('與長輩的互動 ' + dbg('年柱十神:' + ss_y.shishen),
+          text(ss_y.interpersonal)) : '')
       + (fam_rels.length ? block('家庭面向的柱位能量',
           fam_rels.map(r => relBlock(r)).join('')) : '');
   }
@@ -341,22 +352,27 @@ function renderReport(data) {
   const code = ['年柱','月柱','日柱','時柱'].map(p => pillars[p]['干支']).join(' ');
   STATE._debugCode = code;
   document.getElementById('r-code').textContent = basic.birthday;
-  document.getElementById('r-daymaster').textContent = basic.day_stem_label || '核心能量';
-  document.getElementById('r-sw').textContent = basic.strong_weak_label || '—';
+  document.getElementById('r-daymaster').innerHTML =
+    (basic.day_stem_label || '核心能量') + dbg('日主:' + basic.day_stem);
+  document.getElementById('r-sw').innerHTML =
+    (basic.strong_weak_label || '—') + dbg(basic.strong_weak);
 
   // ── 四柱（預設隱藏，點頭像 5 次可切換顯示）──
   const pillarLabels = { '年柱':'兒童時代', '月柱':'求學時代', '日柱':'創業時代', '時柱':'老人時代' };
+  const ssData = data.shishen;
   const fpEl = document.getElementById('four-pillars');
   fpEl.classList.add('debug-hidden');
   fpEl.innerHTML = ['年柱','月柱','日柱','時柱'].map(p => {
     const pl = pillars[p];
     const stemColor = ELEM_COLOR[pl['五行干']] || '#3a3560';
     const branchColor = ELEM_COLOR[pl['五行支']] || '#ff7fb0';
+    const ssLabel = p === '日柱' ? '（日主）' : (ssData[p]?.shishen || '');
     return `<div class="pillar-card">
       <div class="pillar-type">${p}</div>
       <div class="pillar-stem" style="color:${stemColor}">${pl['天干']}</div>
       <div class="pillar-branch" style="color:${branchColor}">${pl['地支']}</div>
       <div class="pillar-sub">${pillarLabels[p]}</div>
+      <div style="font-size:9px;color:#ff6b6b;margin-top:4px;font-family:var(--mono)">${ssLabel}</div>
     </div>`;
   }).join('');
 
@@ -366,20 +382,21 @@ function renderReport(data) {
   // ── 性格解析 ──
   document.getElementById('summary-text').textContent = summary;
   const p = personality;
+  const mbranch = basic.pillars['月柱']['地支'];
   document.getElementById('personality-section').innerHTML = `
     <div class="personality-block" style="margin-top:16px">
-      <span class="personality-tag">外在人格</span>
+      <span class="personality-tag">外在人格</span> ${dbg('來源: DAYMASTER_DESC[' + basic.day_stem + ']')}
       <p style="font-family:var(--serif);font-size:15px;color:var(--text);margin:6px 0">${p.outer.title}</p>
       <p class="analysis-text">${p.outer.desc}</p>
       <p style="font-size:12px;color:var(--gold);margin-top:8px">✦ ${p.outer.advice}</p>
     </div>
     <div class="personality-block">
-      <span class="personality-tag">內在人格</span>
+      <span class="personality-tag">內在人格</span> ${dbg('來源: MONTH_BRANCH_DESC[' + mbranch + ']')}
       <p style="font-family:var(--serif);font-size:15px;color:var(--text);margin:6px 0">${p.inner.title}</p>
       <p class="analysis-text">${p.inner.desc}</p>
     </div>
     <div class="personality-block" style="border-bottom:none;margin-bottom:0;padding-bottom:0">
-      <span class="personality-tag">能量狀態</span>
+      <span class="personality-tag">能量狀態</span> ${dbg(basic.strong_weak)}
       <p class="analysis-text" style="margin-top:6px">${p.strong_weak_note}</p>
     </div>
   `;
@@ -511,14 +528,20 @@ function renderFortuneCard(item, titleStr, idSuffix) {
     ? renderLiunianRadar(STATE.reportData.life_scores, item.dim_scores, idSuffix)
     : '';
 
+  const comboDbg = (item.new_combos || []).map(c =>
+    `<span class="dbg" style="display:block;margin-top:2px">[combo: ${c.friendly_name}]</span>`
+  ).join('');
+
   return `
     <div class="liunian-hero">
       <div class="liunian-hero-top">
         <span class="liunian-year" style="font-size:${titleStr.length > 7 ? 22 : 30}px">${titleStr}</span>
         <span class="liunian-gz">${item.shishen || ''}</span>
+        ${dbg('干支:' + (item.gz || ''))}
       </div>
       <div class="liunian-stars">${item.stars} <span class="liunian-star-desc">${item.star_desc}</span></div>
       <div class="liunian-label">${item.friendly_label}</div>
+      <div class="dbg-block">十神: ${item.shishen || '—'} ← get_shishen(日主, ${(item.gz||'')[0]||'?'}天干)<br>干支: ${item.gz || '—'}<br>星數: ${item.score ?? '—'}分 → ${item.stars}${comboDbg}</div>
     </div>
     ${radarHtml}
     <div class="liunian-fields">${fieldsHtml}</div>
@@ -534,7 +557,7 @@ function renderFortunePage(data) {
       data.liunian.preview.map((p, idx) => `
         <div class="liunian-preview-item" onclick="expandLiunianYear(${idx})" data-year-idx="${idx}">
           <div class="liunian-preview-year">${p.year}</div>
-          <div class="liunian-preview-gz">${p.shishen || ''}</div>
+          <div class="liunian-preview-gz">${p.shishen || ''} ${dbg(p.gz || '')}</div>
           <div class="liunian-preview-stars">${p.stars}</div>
           <div class="liunian-preview-label">${p.friendly_label}</div>
           <div class="liunian-preview-overall">${p.overall}</div>
@@ -621,6 +644,7 @@ function expandLiunianYear(idx) {
       <div class="liunian-year-detail-header">
         <span class="liunian-year">${p.year}</span>
         <span class="liunian-gz" style="font-size:16px;margin-left:8px">${p.shishen || ''}</span>
+        ${dbg('干支:' + (p.gz || ''))}
         <span style="flex:1"></span>
         <span class="liunian-stars" style="font-size:14px">${p.stars}</span>
         <span class="liunian-star-desc">${p.star_desc}</span>
@@ -721,15 +745,19 @@ function renderRelationship(data, otherName) {
   const me = data.me_to_him;
   const sceneText = SCENE_LABEL[STATE.scene] || '';
 
-  const card = (title, label, core, desc, color) => `
+  const card = (title, label, core, desc, color, ssDbg) => `
     <div class="rel-card" style="border-color:${color}44">
       <div class="rel-card-header">
         <span class="rel-card-title" style="color:${color}">${title}</span>
+        ${dbg(ssDbg)}
       </div>
       <div class="rel-card-label">${label}</div>
       <div class="rel-card-core">${core}</div>
       <div class="rel-card-desc">${desc}</div>
     </div>`;
+
+  const myDs = data.my_day_stem || STATE.myDayStem || '?';
+  const otDs = data.other_day_stem || '?';
 
   document.getElementById('people-result').innerHTML = `
     <div class="rel-result-wrap">
@@ -738,8 +766,11 @@ function renderRelationship(data, otherName) {
         <span class="rel-header-x">×</span>
         <span class="rel-header-name">${otherName}</span>
       </div>
-      ${card(`${otherName}在你眼中`, he.label, he.core, he.desc, '#ff7fb0')}
-      ${card(`你在${otherName}眼中`, me.label, me.core, me.desc, '#6cc1ff')}
+      <div class="dbg-block">我的日主: ${myDs}　對方日主: ${otDs}</div>
+      ${card(`${otherName}在你眼中`, he.label, he.core, he.desc, '#ff7fb0',
+        '十神:' + (he.shishen || '?') + ' ← get_shishen(' + myDs + ',' + otDs + ')')}
+      ${card(`你在${otherName}眼中`, me.label, me.core, me.desc, '#6cc1ff',
+        '十神:' + (me.shishen || '?') + ' ← get_shishen(' + otDs + ',' + myDs + ')')}
     </div>`;
 }
 
@@ -760,12 +791,16 @@ function onAvatarTap() {
   if (_debugTaps >= 5) {
     _debugTaps = 0;
     _debugVisible = !_debugVisible;
+    const phone = document.querySelector('.phone');
+    if (phone) phone.classList.toggle('debug-visible', _debugVisible);
     const fp = document.getElementById('four-pillars');
-    const rc = document.getElementById('r-code');
     if (fp) fp.classList.toggle('debug-hidden', !_debugVisible);
-    if (rc) rc.textContent = _debugVisible
-      ? STATE.reportData?.basic?.birthday + '　' + (STATE._debugCode || '')
-      : (STATE.reportData?.basic?.birthday || '');
+    // re-render active dim tab so dbg tags appear
+    const activeBtn = document.querySelector('.dim-btn.active');
+    if (activeBtn && STATE.reportData) switchDim(activeBtn.dataset.dim, activeBtn);
+    // re-render active fortune tab
+    const activeFt = document.querySelector('.fortune-tab.active');
+    if (activeFt && STATE.reportData) switchFortune(activeFt.dataset.ft, activeFt);
   }
 }
 
