@@ -84,16 +84,17 @@ def get_shishen(day_stem, other_stem):
 # 各日主在各季節的強弱（True=身強, False=身弱）
 # 依據：生我、同我為身強；我生、我剋、剋我為身弱
 STRONG_WEAK_TABLE = {
-    # 春(木旺): 甲乙身強, 丙丁洩木身弱, 戊己被剋身弱, 庚辛剋木身弱, 壬癸生木身弱
-    '甲': {'春':True,  '夏':False, '秋':False, '冬':True},
+    # ○生我/同我→身強(True)  ●我生/我剋/剋我→身弱(False)
+    # 地支無土論：土無本季，戊己僅夏強、庚辛僅秋強
+    '甲': {'春':True,  '夏':False, '秋':False, '冬':True},   # 木: 春同我, 冬生我
     '乙': {'春':True,  '夏':False, '秋':False, '冬':True},
-    '丙': {'春':True,  '夏':True,  '秋':False, '冬':False},
+    '丙': {'春':True,  '夏':True,  '秋':False, '冬':False},  # 火: 春生我, 夏同我
     '丁': {'春':True,  '夏':True,  '秋':False, '冬':False},
-    '戊': {'春':False, '夏':True,  '秋':True,  '冬':False},
-    '己': {'春':False, '夏':True,  '秋':True,  '冬':False},
-    '庚': {'春':False, '夏':False, '秋':True,  '冬':True},
-    '辛': {'春':False, '夏':False, '秋':True,  '冬':True},
-    '壬': {'春':False, '夏':False, '秋':True,  '冬':True},
+    '戊': {'春':False, '夏':True,  '秋':False, '冬':False},  # 土: 夏生我; 秋=我生→弱
+    '己': {'春':False, '夏':True,  '秋':False, '冬':False},
+    '庚': {'春':False, '夏':False, '秋':True,  '冬':False},  # 金: 秋同我; 冬=我生→弱
+    '辛': {'春':False, '夏':False, '秋':True,  '冬':False},
+    '壬': {'春':False, '夏':False, '秋':True,  '冬':True},   # 水: 秋生我, 冬同我
     '癸': {'春':False, '夏':False, '秋':True,  '冬':True},
 }
 
