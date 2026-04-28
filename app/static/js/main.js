@@ -60,12 +60,36 @@ function initForm() {
     if (i === 15) o.selected = true;
     da.appendChild(o);
   }
+  restoreSavedInput();
 }
 
 function setGender(g) {
   STATE.gender = g;
   document.getElementById('gb-m').classList.toggle('active', g === '男');
   document.getElementById('gb-f').classList.toggle('active', g === '女');
+}
+
+// ══════════════════════════════════════
+// 記住生辰（localStorage）
+// ══════════════════════════════════════
+const LS_KEY = 'energy_input';
+
+function saveInput(obj) {
+  try { localStorage.setItem(LS_KEY, JSON.stringify(obj)); } catch {}
+}
+
+function restoreSavedInput() {
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    if (!raw) return;
+    const s = JSON.parse(raw);
+    if (s.name)    document.getElementById('inp-name').value = s.name;
+    if (s.year)    document.getElementById('inp-year').value = s.year;
+    if (s.month)   document.getElementById('inp-month').value = s.month;
+    if (s.day)     document.getElementById('inp-day').value = s.day;
+    if (s.shichen) document.getElementById('inp-hour').value = s.shichen;
+    if (s.gender)  setGender(s.gender);
+  } catch {}
 }
 
 // ══════════════════════════════════════
@@ -77,6 +101,8 @@ async function doAnalyze() {
   const month = parseInt(document.getElementById('inp-month').value);
   const day = parseInt(document.getElementById('inp-day').value);
   const shichen = document.getElementById('inp-hour').value;
+
+  saveInput({ name, year, month, day, shichen, gender: STATE.gender });
 
   goTo('page-loading');
 
