@@ -343,7 +343,17 @@ select:focus,input:focus{outline:none;border-color:var(--gold);background:#fff;b
 .four-pillars{
   display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:4px;
   animation:fadeUp 0.5s ease-out 0.3s both;
+  transition:max-height 0.35s ease,opacity 0.3s ease,margin 0.3s ease;
+  overflow:hidden;
 }
+.four-pillars.debug-hidden{
+  max-height:0;opacity:0;margin:0;pointer-events:none;
+}
+/* ── debug 標籤（點頭像 5 次顯示）── */
+.dbg{display:none;font-family:var(--mono);font-size:10px;color:#ff6b6b;background:rgba(255,107,107,0.08);padding:1px 5px;border-radius:4px;margin-left:4px;vertical-align:middle;line-height:1.6;letter-spacing:0}
+.dbg-block{display:none;font-family:var(--mono);font-size:10px;color:#ff6b6b;background:rgba(255,107,107,0.06);border:1px dashed rgba(255,107,107,0.2);border-radius:6px;padding:6px 8px;margin-top:6px;line-height:1.7;letter-spacing:0}
+.phone.debug-visible .dbg,.phone.debug-visible .dbg-block{display:inline}
+.phone.debug-visible .dbg-block{display:block}
 .pillar-card{
   background:#fff;border:1.5px solid var(--border);
   border-radius:14px;padding:12px 6px;text-align:center;
