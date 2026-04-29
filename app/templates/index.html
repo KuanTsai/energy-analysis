@@ -232,33 +232,42 @@
         <p class="section-desc" style="margin-bottom:0">輸入對方的出生年月日，看看你們之間的能量共鳴</p>
       </div>
 
-      <div class="form-section" style="padding-top:0">
-        <div class="field-group">
-          <span class="field-label">關係類型</span>
-          <div class="scene-row">
-            <button class="scene-btn active" data-scene="love" onclick="setScene('love',this)">♡ 感情</button>
-            <button class="scene-btn" data-scene="friend" onclick="setScene('friend',this)">✦ 朋友</button>
-            <button class="scene-btn" data-scene="family" onclick="setScene('family',this)">⌂ 家人</button>
+      <!-- 已儲存的人物列表 -->
+      <div id="people-list"></div>
+
+      <!-- 新增人物表單（預設收合） -->
+      <div style="padding:0 16px 8px">
+        <button class="btn-add-person" id="btn-toggle-form" onclick="togglePeopleForm()">＋ 新增人物</button>
+      </div>
+      <div id="people-form-wrap" class="people-form-collapsed">
+        <div class="form-section" style="padding-top:0">
+          <div class="field-group">
+            <span class="field-label">關係類型</span>
+            <div class="scene-row">
+              <button class="scene-btn active" data-scene="love" onclick="setScene('love',this)">♡ 感情</button>
+              <button class="scene-btn" data-scene="friend" onclick="setScene('friend',this)">✦ 朋友</button>
+              <button class="scene-btn" data-scene="family" onclick="setScene('family',this)">⌂ 家人</button>
+            </div>
           </div>
-        </div>
 
-        <div class="field-group">
-          <span class="field-label">對方姓名（選填）</span>
-          <input type="text" id="inp-other-name" placeholder="輸入姓名">
-        </div>
-
-        <div class="field-group">
-          <span class="field-label">對方出生年月日</span>
-          <div class="field-row three">
-            <select id="inp-other-year"></select>
-            <select id="inp-other-month"></select>
-            <select id="inp-other-day"></select>
+          <div class="field-group">
+            <span class="field-label">對方姓名（選填）</span>
+            <input type="text" id="inp-other-name" placeholder="輸入姓名">
           </div>
-        </div>
 
-        <button class="btn-primary full" onclick="doRelationship()">
-          查看關係能量 →
-        </button>
+          <div class="field-group">
+            <span class="field-label">對方出生年月日</span>
+            <div class="field-row three">
+              <select id="inp-other-year"></select>
+              <select id="inp-other-month"></select>
+              <select id="inp-other-day"></select>
+            </div>
+          </div>
+
+          <button class="btn-primary full" onclick="doRelationship()">
+            查看關係能量 →
+          </button>
+        </div>
       </div>
 
       <div id="people-result"></div>

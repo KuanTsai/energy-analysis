@@ -694,6 +694,10 @@ function expandLiunianYear(idx) {
 // ══════════════════════════════════════
 // 人物關係
 // ══════════════════════════════════════
+const LS_PEOPLE = 'energy_people';
+const SCENE_LABEL = { love: '感情', friend: '朋友', family: '家人' };
+const SCENE_ICON  = { love: '♡', friend: '✦', family: '⌂' };
+
 function setScene(scene, el) {
   STATE.scene = scene;
   document.querySelectorAll('.scene-btn').forEach(b => b.classList.remove('active'));
@@ -718,10 +722,72 @@ function initPeopleForm() {
     const o = new Option(i + ' 日', i);
     da.appendChild(o);
   }
+  renderPeopleList();
 }
 
-const SCENE_LABEL = { love: '感情', friend: '朋友', family: '家人' };
+function togglePeopleForm() {
+  const wrap = document.getElementById('people-form-wrap');
+  wrap.classList.toggle('people-form-collapsed');
+}
 
+// ── 儲存/讀取 ──
+function loadPeople() {
+  try { return JSON.parse(localStorage.getItem(LS_PEOPLE) || '[]'); } catch { return []; }
+}
+
+function savePeople(list) {
+  try { localStorage.setItem(LS_PEOPLE, JSON.stringify(list)); } catch {}
+}
+
+function addPerson(entry) {
+  const list = loadPeople();
+  list.unshift(entry);
+  savePeople(list);
+  renderPeopleList();
+}
+
+function deletePerson(idx) {
+  const list = loadPeople();
+  list.splice(idx, 1);
+  savePeople(list);
+  renderPeopleList();
+  document.getElementById('people-result').innerHTML = '';
+}
+
+// ── 列表渲染 ──
+function renderPeopleList() {
+  const list = loadPeople();
+  const el = document.getElementById('people-list');
+  if (!el) return;
+  if (!list.length) {
+    el.innerHTML = '<p style="text-align:center;padding:20px 16px 4px;color:var(--text3);font-size:13px">還沒有人物，點下方新增</p>';
+    return;
+  }
+  el.innerHTML = list.map((p, i) => `
+    <div class="ppl-item" onclick="viewPerson(${i})">
+      <div class="ppl-item-left">
+        <span class="ppl-item-icon">${SCENE_ICON[p.scene] || '✦'}</span>
+        <div>
+          <div class="ppl-item-name">${p.name}</div>
+          <div class="ppl-item-sub">${SCENE_LABEL[p.scene] || ''} · ${p.birthday}</div>
+        </div>
+      </div>
+      <div class="ppl-item-right">
+        <span class="ppl-item-label">${p.heLabel || ''}</span>
+        <button class="ppl-item-del" onclick="event.stopPropagation();deletePerson(${i})">✕</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function viewPerson(idx) {
+  const list = loadPeople();
+  const p = list[idx];
+  if (!p || !p.result) return;
+  renderRelationship(p.result, p.name, p.scene);
+}
+
+// ── 分析 ──
 async function doRelationship() {
   if (!STATE.myDayStem) {
     alert('請先完成自己的能量分析');
@@ -732,6 +798,7 @@ async function doRelationship() {
   const year = parseInt(document.getElementById('inp-other-year').value);
   const month = parseInt(document.getElementById('inp-other-month').value);
   const day = parseInt(document.getElementById('inp-other-day').value);
+  const scene = STATE.scene;
 
   const resultEl = document.getElementById('people-result');
   resultEl.innerHTML = `<div style="text-align:center;padding:30px;color:var(--text2);font-size:13px">分析中...</div>`;
@@ -753,23 +820,36 @@ async function doRelationship() {
       body: JSON.stringify({
         my_day_stem: STATE.myDayStem,
         other_day_stem: otherDayStem,
-        scene: STATE.scene,
+        scene,
       }),
     });
     const relJson = await relRes.json();
     if (!relJson.success) throw new Error(relJson.error);
 
-    renderRelationship(relJson.data, otherName);
+    addPerson({
+      name: otherName,
+      birthday: `${year}/${String(month).padStart(2,'0')}/${String(day).padStart(2,'0')}`,
+      scene,
+      heLabel: relJson.data.he_to_me?.label || '',
+      result: relJson.data,
+    });
+
+    renderRelationship(relJson.data, otherName, scene);
+
+    // 收合表單、清空輸入
+    document.getElementById('people-form-wrap').classList.add('people-form-collapsed');
+    document.getElementById('inp-other-name').value = '';
   } catch (e) {
     resultEl.innerHTML = `<div style="text-align:center;padding:30px;color:var(--coral);font-size:13px">分析失敗：${e.message}</div>`;
   }
 }
 
-function renderRelationship(data, otherName) {
+// ── 顯示結果 ──
+function renderRelationship(data, otherName, scene) {
   const myName = STATE.reportData?.basic?.name || '你';
   const he = data.he_to_me;
   const me = data.me_to_him;
-  const sceneText = SCENE_LABEL[STATE.scene] || '';
+  const sceneText = SCENE_LABEL[scene || STATE.scene] || '';
 
   const card = (title, label, core, desc, color, ssDbg) => `
     <div class="rel-card" style="border-color:${color}44">
@@ -835,6 +915,7 @@ async function autoLogin() {
 
 function doLogout() {
   localStorage.removeItem(LS_KEY);
+  localStorage.removeItem(LS_PEOPLE);
   STATE.reportData = null;
   STATE.myDayStem = null;
   STATE._debugCode = null;
