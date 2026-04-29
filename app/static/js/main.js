@@ -801,6 +801,47 @@ function renderRelationship(data, otherName) {
 }
 
 // ══════════════════════════════════════
+// 自動登入 / 清除資料
+// ══════════════════════════════════════
+async function autoLogin() {
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    if (!raw) return;
+    const s = JSON.parse(raw);
+    if (!s.year || !s.month || !s.day) return;
+
+    goTo('page-loading');
+    const res = await fetch('/api/report', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        year: s.year, month: s.month, day: s.day,
+        shichen: s.shichen || '午',
+        gender: s.gender || '男',
+        name: s.name || '',
+      }),
+    });
+    const json = await res.json();
+    if (!json.success) throw new Error(json.error);
+
+    STATE.reportData = json.data;
+    STATE.myDayStem = json.data.basic.day_stem;
+    renderReport(json.data);
+    goTo('page-report');
+  } catch {
+    goTo('page-splash');
+  }
+}
+
+function doLogout() {
+  localStorage.removeItem(LS_KEY);
+  STATE.reportData = null;
+  STATE.myDayStem = null;
+  STATE._debugCode = null;
+  goTo('page-splash');
+}
+
+// ══════════════════════════════════════
 // 初始化
 // ══════════════════════════════════════
 // ══════════════════════════════════════
@@ -834,4 +875,5 @@ document.addEventListener('DOMContentLoaded', () => {
   initForm();
   initPeopleForm();
   document.getElementById('r-avatar').addEventListener('click', onAvatarTap);
+  autoLogin();
 });
