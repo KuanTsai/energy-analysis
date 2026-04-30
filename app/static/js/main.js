@@ -521,174 +521,191 @@ function renderLiunianRadar(baseScores, yearScores, idSuffix) {
 }
 
 // ══════════════════════════════════════
-// 運勢頁（日/月/年 tab + 近 5 年）
+// 運勢頁
 // ══════════════════════════════════════
-let _currentFortuneTab = 'day';
+const DIM_ICONS = { '感情':'♡', '事業':'⚡', '金錢':'$', '健康':'✦', '人際':'☆', '家庭':'⌂' };
+let _activeFortuneSlot = 'day';
 
-function renderFortuneCard(item, titleStr, idSuffix) {
+function dimBar(label, baseScore, adjScore) {
+  const delta = (adjScore || 0) - (baseScore || 50);
+  const arrow = delta > 3 ? '↑' : delta < -3 ? '↓' : '';
+  const color = delta > 3 ? '#79dfa9' : delta < -3 ? '#ff8a7a' : 'var(--text3)';
+  const pct = Math.max(8, Math.min(95, adjScore || 50));
+  return `<div class="dim-bar-row">
+    <span class="dim-bar-icon">${DIM_ICONS[label] || '·'}</span>
+    <span class="dim-bar-label">${label}</span>
+    <div class="dim-bar-track"><div class="dim-bar-fill" style="width:${pct}%"></div></div>
+    <span class="dim-bar-arrow" style="color:${color}">${arrow}</span>
+  </div>`;
+}
+
+function renderFortuneDetail(item, titleStr, idSuffix) {
   if (!item) return '';
-  const fields = [
-    ['整體', item.overall],
-    ['感情', item.love],
-    ['事業', item.career],
-    ['金錢', item.money],
-    ['健康', item.health],
-    ['家庭', item.family],
-  ].filter(([_, v]) => v);
-
-  const fieldsHtml = fields.map(([k, v]) =>
-    `<div class="liunian-field">
-      <span class="liunian-field-label">${k}</span>
-      <span class="liunian-field-text">${v}</span>
-    </div>`
+  const baseScores = STATE.reportData?.life_scores || {};
+  const dims = ['感情','事業','金錢','健康','人際','家庭'];
+  const barsHtml = dims.map(d =>
+    dimBar(d, baseScores[d], item.dim_scores?.[d])
   ).join('');
 
   const combosHtml = (item.new_combos || []).map(c =>
     `<div class="liunian-combo-warning">
-      <strong>${c.friendly_name}</strong>
-      <span>${c.warning}</span>
-    </div>`
-  ).join('');
+      <strong>${c.friendly_name}</strong><span>${c.warning}</span>
+    </div>`).join('');
 
-  const radarHtml = (item.dim_scores && STATE.reportData?.life_scores)
-    ? renderLiunianRadar(STATE.reportData.life_scores, item.dim_scores, idSuffix)
-    : '';
+  const radarHtml = (item.dim_scores && baseScores)
+    ? renderLiunianRadar(baseScores, item.dim_scores, idSuffix) : '';
 
   const comboDbg = (item.new_combos || []).map(c =>
-    `<span class="dbg" style="display:block;margin-top:2px">[combo: ${c.friendly_name}]</span>`
-  ).join('');
+    `<span class="dbg" style="display:block;margin-top:2px">[combo: ${c.friendly_name}]</span>`).join('');
+
+  const fields = [
+    ['整體', item.overall], ['感情', item.love], ['事業', item.career],
+    ['金錢', item.money], ['健康', item.health], ['家庭', item.family],
+  ].filter(([_, v]) => v);
 
   return `
-    <div class="liunian-hero">
-      <div class="liunian-hero-top">
-        <span class="liunian-year" style="font-size:${titleStr.length > 7 ? 22 : 30}px">${titleStr}</span>
-        <span class="liunian-gz">${item.shishen || ''}</span>
-        ${dbg('干支:' + (item.gz || ''))}
+    <div class="card fortune-detail-card">
+      <div class="fd-header">
+        <span class="fd-title">${titleStr}</span>
+        <span class="fd-label">${item.friendly_label}</span>
+        ${dbg('干支:' + (item.gz || '') + ' 十神:' + (item.shishen || ''))}
       </div>
-      <div class="liunian-stars">${item.stars} <span class="liunian-star-desc">${item.star_desc}</span></div>
-      <div class="liunian-label">${item.friendly_label}</div>
       <div class="dbg-block">十神: ${item.shishen || '—'} ← get_shishen(日主, ${(item.gz||'')[0]||'?'}天干)<br>干支: ${item.gz || '—'}<br>星數: ${item.score ?? '—'}分 → ${item.stars}${comboDbg}</div>
-    </div>
-    ${radarHtml}
-    <div class="liunian-fields">${fieldsHtml}</div>
-    ${combosHtml ? `<div class="liunian-combos">${combosHtml}</div>` : ''}
-  `;
+      ${radarHtml}
+      <div class="dim-bars">${barsHtml}</div>
+      <details class="fd-aspects">
+        <summary>六面向詳細解讀</summary>
+        <div class="liunian-fields" style="margin-top:10px">
+          ${fields.map(([k, v]) =>
+            `<div class="liunian-field"><span class="liunian-field-label">${k}</span><span class="liunian-field-text">${v}</span></div>`
+          ).join('')}
+        </div>
+      </details>
+      ${combosHtml ? `<div class="liunian-combos">${combosHtml}</div>` : ''}
+    </div>`;
 }
 
 function renderFortunePage(data) {
-  // 近 5 年 preview
-  const previewEl = document.getElementById('liunian-preview');
-  if (previewEl && data.liunian?.preview) {
-    previewEl.innerHTML = `<div class="liunian-preview-row">` +
-      data.liunian.preview.map((p, idx) => `
-        <div class="liunian-preview-item" onclick="expandLiunianYear(${idx})" data-year-idx="${idx}">
-          <div class="liunian-preview-year">${p.year}</div>
-          <div class="liunian-preview-gz">${p.shishen || ''} ${dbg(p.gz || '')}</div>
-          <div class="liunian-preview-stars">${p.stars}</div>
-          <div class="liunian-preview-label">${p.friendly_label}</div>
-          <div class="liunian-preview-overall">${p.overall}</div>
-        </div>
-      `).join('') +
-      `</div>`;
-  }
-
-  // 預設顯示今日
-  switchFortune('day', document.querySelector('.fortune-tab[data-ft="day"]'));
-}
-
-function switchFortune(tab, btnEl) {
-  _currentFortuneTab = tab;
-  document.querySelectorAll('.fortune-tab').forEach(b => b.classList.remove('active'));
-  if (btnEl) btnEl.classList.add('active');
-
-  const contentEl = document.getElementById('fortune-content');
-  if (!contentEl || !STATE.reportData) return;
-
-  const data = STATE.reportData;
-  let html = '';
-
-  if (tab === 'day' && data.liuri) {
+  // 1. 今日 banner
+  const banner = document.getElementById('fortune-today-banner');
+  if (banner && data.liuri) {
     const d = data.liuri;
-    const dateStr = `${d.year}/${String(d.month).padStart(2,'0')}/${String(d.day).padStart(2,'0')}`;
-    html = renderFortuneCard(d, dateStr, 'day-' + d.year + '-' + d.month + '-' + d.day);
-  } else if (tab === 'month' && data.liuyue) {
-    const m = data.liuyue;
-    html = renderFortuneCard(m, `${m.year}/${String(m.month).padStart(2,'0')}`, 'month-' + m.year + '-' + m.month);
-  } else if (tab === 'year' && data.liunian?.current) {
-    const y = data.liunian.current;
-    html = renderFortuneCard(y, String(y.year), 'year-' + y.year);
+    banner.innerHTML = `
+      <div class="today-banner">
+        <div class="today-banner-left">
+          <span class="today-banner-stars">${d.stars}</span>
+          <div>
+            <div class="today-banner-title">今日能量</div>
+            <div class="today-banner-desc">${d.overall || ''}</div>
+          </div>
+        </div>
+        <span class="today-banner-label">${d.friendly_label}</span>
+      </div>`;
   }
 
-  contentEl.innerHTML = html;
+  // 2. 三張迷你卡
+  const miniEl = document.getElementById('fortune-mini-cards');
+  if (miniEl) {
+    const slots = [
+      { key: 'day', label: '今日', item: data.liuri },
+      { key: 'month', label: '本月', item: data.liuyue },
+      { key: 'year', label: '今年', item: data.liunian?.current },
+    ];
+    miniEl.innerHTML = slots.map(s => {
+      if (!s.item) return '';
+      const active = s.key === _activeFortuneSlot ? ' fmc-active' : '';
+      return `
+        <div class="fortune-mini-card${active}" onclick="selectFortuneSlot('${s.key}')">
+          <div class="fmc-label">${s.label}</div>
+          <div class="fmc-stars">${s.item.stars}</div>
+          <div class="fmc-type">${s.item.friendly_label}</div>
+          ${dbg(s.item.shishen || '')}
+        </div>`;
+    }).join('');
+  }
+
+  // 3. 展開詳情（預設今日）
+  selectFortuneSlot(_activeFortuneSlot);
+
+  // 4. 近 5 年時間軸
+  const tlEl = document.getElementById('liunian-timeline');
+  if (tlEl && data.liunian?.preview) {
+    tlEl.innerHTML = data.liunian.preview.map((p, idx) => {
+      const barWidth = Math.max(10, Math.min(100, (p.score || 50) * 20));
+      return `
+      <div class="tl-item" onclick="expandTimelineYear(${idx}, this)">
+        <div class="tl-year">${p.year}</div>
+        <div class="tl-bar-wrap">
+          <div class="tl-bar" style="width:${barWidth}%"></div>
+        </div>
+        <div class="tl-stars">${p.stars}</div>
+        <div class="tl-type">${p.friendly_label} ${dbg(p.gz + ' ' + (p.shishen || ''))}</div>
+      </div>
+      <div class="tl-expand" id="tl-expand-${idx}"></div>`;
+    }).join('');
+  }
 }
 
-let _liunianExpandedIdx = -1;
+function selectFortuneSlot(key) {
+  _activeFortuneSlot = key;
+  const data = STATE.reportData;
+  if (!data) return;
 
-function expandLiunianYear(idx) {
+  // update mini card active state
+  document.querySelectorAll('.fortune-mini-card').forEach(el => el.classList.remove('fmc-active'));
+  const cards = document.querySelectorAll('.fortune-mini-card');
+  const idx = { day: 0, month: 1, year: 2 }[key] ?? 0;
+  if (cards[idx]) cards[idx].classList.add('fmc-active');
+
+  const detailEl = document.getElementById('fortune-detail');
+  if (!detailEl) return;
+
+  let item, titleStr, idSuffix;
+  if (key === 'day' && data.liuri) {
+    const d = data.liuri;
+    titleStr = `${d.year}/${String(d.month).padStart(2,'0')}/${String(d.day).padStart(2,'0')}`;
+    item = d; idSuffix = 'day';
+  } else if (key === 'month' && data.liuyue) {
+    const m = data.liuyue;
+    titleStr = `${m.year}/${String(m.month).padStart(2,'0')}`;
+    item = m; idSuffix = 'month';
+  } else if (key === 'year' && data.liunian?.current) {
+    item = data.liunian.current;
+    titleStr = String(item.year); idSuffix = 'year';
+  }
+  detailEl.innerHTML = item ? renderFortuneDetail(item, titleStr, idSuffix) : '';
+}
+
+let _tlExpandedIdx = -1;
+
+function expandTimelineYear(idx, el) {
   const preview = STATE.reportData?.liunian?.preview;
   if (!preview || !preview[idx]) return;
 
-  const detailEl = document.getElementById('liunian-year-detail');
-  if (!detailEl) return;
+  const expandEl = document.getElementById('tl-expand-' + idx);
+  if (!expandEl) return;
 
-  if (_liunianExpandedIdx === idx) {
-    _liunianExpandedIdx = -1;
-    detailEl.classList.remove('liunian-year-detail-open');
-    document.querySelectorAll('.liunian-preview-item').forEach(el => el.classList.remove('active'));
-    setTimeout(() => { detailEl.innerHTML = ''; }, 280);
+  if (_tlExpandedIdx === idx) {
+    _tlExpandedIdx = -1;
+    expandEl.classList.remove('tl-expand-open');
+    document.querySelectorAll('.tl-item').forEach(e => e.classList.remove('tl-item-active'));
+    setTimeout(() => { expandEl.innerHTML = ''; }, 280);
     return;
   }
-  _liunianExpandedIdx = idx;
 
-  document.querySelectorAll('.liunian-preview-item').forEach((el, i) => {
-    el.classList.toggle('active', i === idx);
-  });
+  // close previous
+  if (_tlExpandedIdx >= 0) {
+    const prevEl = document.getElementById('tl-expand-' + _tlExpandedIdx);
+    if (prevEl) { prevEl.classList.remove('tl-expand-open'); prevEl.innerHTML = ''; }
+  }
+  _tlExpandedIdx = idx;
+
+  document.querySelectorAll('.tl-item').forEach(e => e.classList.remove('tl-item-active'));
+  el.classList.add('tl-item-active');
 
   const p = preview[idx];
-  const fields = [
-    ['整體', p.overall],
-    ['感情', p.love],
-    ['事業', p.career],
-    ['金錢', p.money],
-    ['健康', p.health],
-    ['家庭', p.family],
-  ].filter(([_, v]) => v);
-
-  const combosHtml = (p.new_combos || []).map(c =>
-    `<div class="liunian-combo-warning">
-      <strong>${c.friendly_name}</strong>
-      <span>${c.warning}</span>
-    </div>`
-  ).join('');
-
-  const radarHtml = (p.dim_scores && STATE.reportData?.life_scores)
-    ? renderLiunianRadar(STATE.reportData.life_scores, p.dim_scores, 'expand-' + p.year)
-    : '';
-
-  detailEl.innerHTML = `
-    <div class="liunian-year-detail-inner">
-      <div class="liunian-year-detail-header">
-        <span class="liunian-year">${p.year}</span>
-        <span class="liunian-gz" style="font-size:16px;margin-left:8px">${p.shishen || ''}</span>
-        ${dbg('干支:' + (p.gz || ''))}
-        <span style="flex:1"></span>
-        <span class="liunian-stars" style="font-size:14px">${p.stars}</span>
-        <span class="liunian-star-desc">${p.star_desc}</span>
-      </div>
-      <div class="liunian-label" style="margin-bottom:12px;align-self:flex-start">${p.friendly_label}</div>
-      ${radarHtml}
-      <div class="liunian-fields">
-        ${fields.map(([k, v]) =>
-          `<div class="liunian-field">
-            <span class="liunian-field-label">${k}</span>
-            <span class="liunian-field-text">${v}</span>
-          </div>`
-        ).join('')}
-      </div>
-      ${combosHtml ? `<div class="liunian-combos" style="margin-top:12px">${combosHtml}</div>` : ''}
-    </div>`;
-
-  requestAnimationFrame(() => detailEl.classList.add('liunian-year-detail-open'));
+  expandEl.innerHTML = renderFortuneDetail(p, String(p.year), 'tl-' + p.year);
+  requestAnimationFrame(() => expandEl.classList.add('tl-expand-open'));
 }
 
 // ══════════════════════════════════════
@@ -946,9 +963,8 @@ function onAvatarTap() {
     // re-render active dim tab so dbg tags appear
     const activeBtn = document.querySelector('.dim-btn.active');
     if (activeBtn && STATE.reportData) switchDim(activeBtn.dataset.dim, activeBtn);
-    // re-render active fortune tab
-    const activeFt = document.querySelector('.fortune-tab.active');
-    if (activeFt && STATE.reportData) switchFortune(activeFt.dataset.ft, activeFt);
+    // re-render fortune detail
+    if (STATE.reportData) selectFortuneSlot(_activeFortuneSlot);
   }
 }
 

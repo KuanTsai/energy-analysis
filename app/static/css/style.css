@@ -572,37 +572,73 @@ select:focus,input:focus{outline:none;border-color:var(--gold);background:#fff;b
 .setting-right{font-size:13px;color:var(--text2);font-family:var(--mono)}
 
 /* ── 流年運勢 ── */
-.liunian-hero{
-  display:flex;flex-direction:column;align-items:center;gap:10px;
-  padding:18px 0 20px;
-  background:linear-gradient(135deg,rgba(255,158,199,0.12),rgba(169,219,255,0.1),rgba(255,205,112,0.12));
-  border-radius:16px;
-  margin-bottom:16px;
+/* ── 今日 Banner ── */
+.today-banner{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:14px 16px;margin:12px 16px 0;
+  background:linear-gradient(135deg,rgba(255,158,199,0.15),rgba(169,219,255,0.12));
+  border:1px solid var(--border);border-radius:16px;
 }
-.liunian-hero-top{display:flex;align-items:baseline;gap:12px}
-.liunian-year{
-  font-family:var(--mono);font-size:30px;font-weight:500;
-  color:var(--gold);letter-spacing:1px;
-}
-.liunian-gz{
-  font-family:var(--serif);font-size:20px;color:var(--text);
-  letter-spacing:3px;
-}
-.liunian-stars{
-  font-size:18px;letter-spacing:3px;
-  filter:drop-shadow(0 2px 6px rgba(255,205,112,0.6));
-}
-.liunian-star-desc{
-  font-family:var(--serif);font-size:12px;color:var(--text2);
-  letter-spacing:1px;margin-left:8px;
-}
-.liunian-label{
-  font-family:var(--mono);font-size:11px;color:#fff;
-  letter-spacing:2px;padding:4px 14px;
+.today-banner-left{display:flex;align-items:center;gap:10px}
+.today-banner-stars{font-size:22px;letter-spacing:2px;filter:drop-shadow(0 2px 6px rgba(255,205,112,0.6))}
+.today-banner-title{font-family:var(--serif);font-size:14px;color:var(--text);font-weight:500}
+.today-banner-desc{font-size:11px;color:var(--text2);line-height:1.5;margin-top:2px;max-width:180px;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.today-banner-label{
+  font-family:var(--mono);font-size:10px;color:#fff;letter-spacing:1px;
+  padding:4px 10px;border-radius:10px;white-space:nowrap;
   background:linear-gradient(135deg,var(--gold),var(--teal));
-  border-radius:14px;font-weight:500;
-  box-shadow:0 4px 10px rgba(255,158,199,0.3);
+  box-shadow:0 3px 8px rgba(255,158,199,0.25);
 }
+
+/* ── 三張迷你卡 ── */
+.fortune-mini-row{
+  display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;
+  padding:12px 16px 0;
+}
+.fortune-mini-card{
+  padding:14px 10px;border-radius:16px;text-align:center;
+  background:#fff;border:1.5px solid var(--border);
+  cursor:pointer;transition:all 0.25s;
+  box-shadow:0 4px 12px rgba(255,158,199,0.08);
+}
+.fortune-mini-card:active{transform:scale(0.96)}
+.fortune-mini-card.fmc-active{
+  border-color:var(--gold);
+  background:linear-gradient(135deg,rgba(255,158,199,0.12),rgba(169,219,255,0.1));
+  box-shadow:0 6px 16px rgba(255,158,199,0.2);
+}
+.fmc-label{font-family:var(--serif);font-size:12px;color:var(--text2);letter-spacing:2px}
+.fmc-stars{font-size:16px;margin:6px 0 4px;letter-spacing:2px;filter:drop-shadow(0 1px 4px rgba(255,205,112,0.5))}
+.fmc-type{font-family:var(--mono);font-size:9px;color:var(--teal);letter-spacing:1px;font-weight:500}
+
+/* ── 展開詳情 ── */
+.fortune-detail-card{margin:12px 16px 0 !important}
+.fd-header{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.fd-title{font-family:var(--mono);font-size:18px;font-weight:500;color:var(--gold);letter-spacing:1px}
+.fd-label{
+  font-family:var(--mono);font-size:10px;color:#fff;letter-spacing:1px;
+  padding:3px 10px;border-radius:10px;
+  background:linear-gradient(135deg,var(--gold),var(--teal));
+}
+.fd-aspects{margin-top:12px}
+.fd-aspects summary{
+  font-family:var(--serif);font-size:13px;color:var(--text2);
+  cursor:pointer;padding:8px 0;letter-spacing:1px;list-style:none;
+}
+.fd-aspects summary::before{content:'▸ ';color:var(--gold)}
+.fd-aspects[open] summary::before{content:'▾ '}
+
+/* ── 六面向色條 ── */
+.dim-bars{display:flex;flex-direction:column;gap:6px;margin:8px 0}
+.dim-bar-row{display:flex;align-items:center;gap:6px}
+.dim-bar-icon{width:16px;text-align:center;font-size:11px;color:var(--text3)}
+.dim-bar-label{width:28px;font-family:var(--serif);font-size:11px;color:var(--text2);letter-spacing:1px}
+.dim-bar-track{flex:1;height:6px;background:var(--bg3);border-radius:3px;overflow:hidden}
+.dim-bar-fill{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--gold),var(--teal));transition:width 0.4s ease}
+.dim-bar-arrow{width:16px;font-size:12px;text-align:center;font-weight:600}
+
+/* ── 共用欄位/警示 ── */
 .liunian-fields{display:flex;flex-direction:column;gap:10px}
 .liunian-field{
   display:flex;gap:12px;align-items:flex-start;
@@ -613,64 +649,32 @@ select:focus,input:focus{outline:none;border-color:var(--gold);background:#fff;b
   flex:0 0 auto;font-family:var(--serif);font-size:12px;
   color:var(--gold);letter-spacing:2px;min-width:32px;font-weight:500;
 }
-.liunian-field-text{
-  flex:1;font-size:13px;color:var(--text);line-height:1.7;
-}
+.liunian-field-text{flex:1;font-size:13px;color:var(--text);line-height:1.7}
 .liunian-combos{margin-top:12px;display:flex;flex-direction:column;gap:8px}
 .liunian-combo-warning{
   display:flex;flex-direction:column;gap:4px;
   padding:12px 14px;background:rgba(255,138,122,0.12);
   border-left:4px solid var(--coral);border-radius:10px;
 }
-.liunian-combo-warning strong{
-  font-family:var(--serif);font-size:13px;color:var(--coral);font-weight:500;
-}
-.liunian-combo-warning span{
-  font-size:12px;color:var(--text);line-height:1.6;
-}
+.liunian-combo-warning strong{font-family:var(--serif);font-size:13px;color:var(--coral);font-weight:500}
+.liunian-combo-warning span{font-size:12px;color:var(--text);line-height:1.6}
 
-.liunian-preview-row{
-  display:flex;gap:10px;overflow-x:auto;
-  padding-bottom:8px;margin:0 -4px;
-  scrollbar-width:none;
+/* ── 近5年 縱向時間軸 ── */
+.tl-item{
+  display:grid;grid-template-columns:44px 1fr auto;gap:8px;
+  align-items:center;padding:12px 0;
+  border-bottom:1px solid var(--border);
+  cursor:pointer;transition:background 0.2s;
 }
-.liunian-preview-row::-webkit-scrollbar{display:none}
-.liunian-preview-item{
-  flex:0 0 auto;width:140px;
-  padding:14px;border-radius:16px;
-  background:linear-gradient(180deg,#fff,var(--bg3));
-  border:1.5px solid var(--border);
-  display:flex;flex-direction:column;gap:4px;
-  box-shadow:0 6px 16px rgba(255,158,199,0.12);
-  cursor:pointer;transition:all 0.2s;
-}
-.liunian-preview-item:active{transform:scale(0.97)}
-.liunian-preview-item.active{
-  border-color:var(--gold);
-  background:linear-gradient(135deg,rgba(255,158,199,0.15),rgba(169,219,255,0.12));
-  box-shadow:0 8px 20px rgba(255,158,199,0.25);
-}
-.liunian-preview-year{
-  font-family:var(--mono);font-size:17px;font-weight:500;color:var(--gold);
-}
-.liunian-preview-gz{
-  font-family:var(--serif);font-size:13px;color:var(--text);
-  letter-spacing:2px;
-}
-.liunian-preview-stars{
-  font-size:12px;letter-spacing:1px;margin-top:2px;
-  filter:drop-shadow(0 1px 3px rgba(255,205,112,0.5));
-}
-.liunian-preview-label{
-  font-family:var(--mono);font-size:9px;color:var(--teal);
-  letter-spacing:1px;margin-top:2px;font-weight:500;
-}
-.liunian-preview-overall{
-  font-size:11px;color:var(--text2);line-height:1.5;
-  margin-top:4px;
-  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;
-  overflow:hidden;
-}
+.tl-item:active{background:var(--bg3)}
+.tl-item-active{background:rgba(255,158,199,0.06)}
+.tl-year{font-family:var(--mono);font-size:15px;font-weight:500;color:var(--gold)}
+.tl-bar-wrap{height:8px;background:var(--bg3);border-radius:4px;overflow:hidden}
+.tl-bar{height:100%;border-radius:4px;background:linear-gradient(90deg,var(--gold),var(--teal));transition:width 0.5s ease}
+.tl-stars{font-size:13px;letter-spacing:1px;filter:drop-shadow(0 1px 3px rgba(255,205,112,0.5));text-align:right;min-width:70px}
+.tl-type{grid-column:2/4;font-family:var(--mono);font-size:9px;color:var(--teal);letter-spacing:1px;margin-top:-4px}
+.tl-expand{max-height:0;overflow:hidden;opacity:0;transition:max-height 0.35s ease,opacity 0.3s ease}
+.tl-expand-open{max-height:2000px;opacity:1}
 
 /* ── PEOPLE 人物關係 ── */
 .people-header{
@@ -739,52 +743,11 @@ select:focus,input:focus{outline:none;border-color:var(--gold);background:#fff;b
   margin-bottom:14px;
 }
 
-/* ── 流年展開詳細 ── */
-#liunian-year-detail{
-  max-height:0;overflow:hidden;
-  transition:max-height 0.35s ease,opacity 0.3s ease,margin-top 0.3s ease;
-  opacity:0;margin-top:0;
-}
-#liunian-year-detail.liunian-year-detail-open{
-  max-height:900px;opacity:1;margin-top:16px;
-}
-.liunian-year-detail-inner{
-  padding-top:16px;
-  border-top:1.5px dashed var(--border);
-  display:flex;flex-direction:column;gap:0;
-  animation:fadeUp 0.35s ease-out both;
-}
-.liunian-year-detail-header{
-  display:flex;align-items:baseline;
-  gap:4px;margin-bottom:10px;
-  flex-wrap:wrap;
-}
-
 /* ── FORTUNE 運勢頁 ── */
 .fortune-header{
   padding:52px 20px 16px;
   background:linear-gradient(180deg,rgba(255,205,112,0.2) 0%,rgba(255,158,199,0.12) 60%,transparent 100%);
   border-bottom:1px solid var(--border);
-}
-.fortune-tab-wrap{padding:16px 16px 0}
-.fortune-tab-row{
-  display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;
-  background:var(--bg3);
-  border:1px solid var(--border);
-  border-radius:16px;padding:4px;
-}
-.fortune-tab{
-  padding:10px 8px;border-radius:12px;
-  border:none;background:transparent;
-  color:var(--text2);font-size:14px;
-  font-family:var(--serif);cursor:pointer;
-  transition:all 0.25s;letter-spacing:2px;
-}
-.fortune-tab.active{
-  background:linear-gradient(135deg,#ffb0cf,#a9dbff);
-  color:#fff;font-weight:500;
-  text-shadow:0 1px 2px rgba(255,120,170,0.4);
-  box-shadow:0 4px 12px rgba(255,158,199,0.3);
 }
 
 /* ── 人物列表 ── */

@@ -185,24 +185,19 @@
         <p class="section-desc" style="margin-bottom:0">根據你的能量頻率，解讀不同時間尺度的運勢走向</p>
       </div>
 
-      <!-- 日/月/年 tab -->
-      <div class="fortune-tab-wrap">
-        <div class="fortune-tab-row">
-          <button class="fortune-tab active" data-ft="day" onclick="switchFortune('day',this)">今日</button>
-          <button class="fortune-tab" data-ft="month" onclick="switchFortune('month',this)">本月</button>
-          <button class="fortune-tab" data-ft="year" onclick="switchFortune('year',this)">今年</button>
-        </div>
-      </div>
+      <!-- 今日一句摘要 -->
+      <div id="fortune-today-banner"></div>
 
-      <div class="card" id="fortune-card">
-        <div id="fortune-content"></div>
-      </div>
+      <!-- 日/月/年 三張迷你卡 -->
+      <div id="fortune-mini-cards" class="fortune-mini-row"></div>
 
-      <!-- 近 5 年走勢 -->
+      <!-- 展開詳情 -->
+      <div id="fortune-detail"></div>
+
+      <!-- 近 5 年走勢（縱向時間軸） -->
       <div class="card">
         <p class="card-title">近 5 年走勢</p>
-        <div id="liunian-preview"></div>
-        <div id="liunian-year-detail"></div>
+        <div id="liunian-timeline"></div>
       </div>
 
       <div style="height:100px"></div>
