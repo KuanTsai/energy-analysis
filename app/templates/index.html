@@ -188,11 +188,21 @@
       <!-- 今日一句摘要 -->
       <div id="fortune-today-banner"></div>
 
-      <!-- 日/月/年 三張迷你卡 -->
-      <div id="fortune-mini-cards" class="fortune-mini-row"></div>
+      <!-- 快速導航 tab -->
+      <div class="fortune-nav" id="fortune-nav">
+        <button class="fortune-nav-btn active" data-target="fortune-sec-day" onclick="scrollToFortuneSection('fortune-sec-day',this)">今日</button>
+        <button class="fortune-nav-btn" data-target="fortune-sec-month" onclick="scrollToFortuneSection('fortune-sec-month',this)">本月</button>
+        <button class="fortune-nav-btn" data-target="fortune-sec-year" onclick="scrollToFortuneSection('fortune-sec-year',this)">今年</button>
+      </div>
 
-      <!-- 展開詳情 -->
-      <div id="fortune-detail"></div>
+      <!-- 今日 -->
+      <div class="fortune-section" id="fortune-sec-day"></div>
+
+      <!-- 本月 -->
+      <div class="fortune-section" id="fortune-sec-month"></div>
+
+      <!-- 今年 -->
+      <div class="fortune-section" id="fortune-sec-year"></div>
 
       <!-- 近 5 年走勢（縱向時間軸） -->
       <div class="card">

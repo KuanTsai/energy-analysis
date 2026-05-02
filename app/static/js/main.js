@@ -524,7 +524,6 @@ function renderLiunianRadar(baseScores, yearScores, idSuffix) {
 // 運勢頁
 // ══════════════════════════════════════
 const DIM_ICONS = { '感情':'♡', '事業':'⚡', '金錢':'$', '健康':'✦', '人際':'☆', '家庭':'⌂' };
-let _activeFortuneSlot = 'day';
 
 function dimBar(label, baseScore, adjScore) {
   const delta = (adjScore || 0) - (baseScore || 50);
@@ -603,31 +602,20 @@ function renderFortunePage(data) {
       </div>`;
   }
 
-  // 2. 三張迷你卡
-  const miniEl = document.getElementById('fortune-mini-cards');
-  if (miniEl) {
-    const slots = [
-      { key: 'day', label: '今日', item: data.liuri },
-      { key: 'month', label: '本月', item: data.liuyue },
-      { key: 'year', label: '今年', item: data.liunian?.current },
-    ];
-    miniEl.innerHTML = slots.map(s => {
-      if (!s.item) return '';
-      const active = s.key === _activeFortuneSlot ? ' fmc-active' : '';
-      return `
-        <div class="fortune-mini-card${active}" onclick="selectFortuneSlot('${s.key}')">
-          <div class="fmc-label">${s.label}</div>
-          <div class="fmc-stars">${s.item.stars}</div>
-          <div class="fmc-type">${s.item.friendly_label}</div>
-          ${dbg(s.item.shishen || '')}
-        </div>`;
-    }).join('');
-  }
+  // 2. 三區塊全部展開（日/月/年）
+  const sections = [
+    { id: 'fortune-sec-day', item: data.liuri, titleFn: d => `${d.year}/${String(d.month).padStart(2,'0')}/${String(d.day).padStart(2,'0')}`, suffix: 'day' },
+    { id: 'fortune-sec-month', item: data.liuyue, titleFn: m => `${m.year}/${String(m.month).padStart(2,'0')}`, suffix: 'month' },
+    { id: 'fortune-sec-year', item: data.liunian?.current, titleFn: y => String(y.year), suffix: 'year' },
+  ];
+  sections.forEach(s => {
+    const el = document.getElementById(s.id);
+    if (el && s.item) {
+      el.innerHTML = renderFortuneDetail(s.item, s.titleFn(s.item), s.suffix);
+    }
+  });
 
-  // 3. 展開詳情（預設今日）
-  selectFortuneSlot(_activeFortuneSlot);
-
-  // 4. 近 5 年時間軸
+  // 3. 近 5 年時間軸
   const tlEl = document.getElementById('liunian-timeline');
   if (tlEl && data.liunian?.preview) {
     tlEl.innerHTML = data.liunian.preview.map((p, idx) => {
@@ -644,36 +632,45 @@ function renderFortunePage(data) {
       <div class="tl-expand" id="tl-expand-${idx}"></div>`;
     }).join('');
   }
+
+  // 4. IntersectionObserver 自動 highlight tab
+  initFortuneScrollObserver();
 }
 
-function selectFortuneSlot(key) {
-  _activeFortuneSlot = key;
-  const data = STATE.reportData;
-  if (!data) return;
-
-  // update mini card active state
-  document.querySelectorAll('.fortune-mini-card').forEach(el => el.classList.remove('fmc-active'));
-  const cards = document.querySelectorAll('.fortune-mini-card');
-  const idx = { day: 0, month: 1, year: 2 }[key] ?? 0;
-  if (cards[idx]) cards[idx].classList.add('fmc-active');
-
-  const detailEl = document.getElementById('fortune-detail');
-  if (!detailEl) return;
-
-  let item, titleStr, idSuffix;
-  if (key === 'day' && data.liuri) {
-    const d = data.liuri;
-    titleStr = `${d.year}/${String(d.month).padStart(2,'0')}/${String(d.day).padStart(2,'0')}`;
-    item = d; idSuffix = 'day';
-  } else if (key === 'month' && data.liuyue) {
-    const m = data.liuyue;
-    titleStr = `${m.year}/${String(m.month).padStart(2,'0')}`;
-    item = m; idSuffix = 'month';
-  } else if (key === 'year' && data.liunian?.current) {
-    item = data.liunian.current;
-    titleStr = String(item.year); idSuffix = 'year';
+function scrollToFortuneSection(id, btnEl) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const scrollContainer = el.closest('.scroll');
+  if (scrollContainer) {
+    const navHeight = 46;
+    const top = el.offsetTop - scrollContainer.offsetTop - navHeight;
+    scrollContainer.scrollTo({ top, behavior: 'smooth' });
   }
-  detailEl.innerHTML = item ? renderFortuneDetail(item, titleStr, idSuffix) : '';
+  document.querySelectorAll('.fortune-nav-btn').forEach(b => b.classList.remove('active'));
+  if (btnEl) btnEl.classList.add('active');
+}
+
+let _fortuneObserver = null;
+function initFortuneScrollObserver() {
+  if (_fortuneObserver) _fortuneObserver.disconnect();
+  const sections = document.querySelectorAll('.fortune-section');
+  if (!sections.length) return;
+
+  const scrollContainer = sections[0].closest('.scroll');
+  if (!scrollContainer) return;
+
+  _fortuneObserver = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (entry.isIntersecting) {
+        const id = entry.target.id;
+        document.querySelectorAll('.fortune-nav-btn').forEach(b => {
+          b.classList.toggle('active', b.dataset.target === id);
+        });
+      }
+    }
+  }, { root: scrollContainer, rootMargin: '-48px 0px -60% 0px', threshold: 0.1 });
+
+  sections.forEach(sec => _fortuneObserver.observe(sec));
 }
 
 let _tlExpandedIdx = -1;

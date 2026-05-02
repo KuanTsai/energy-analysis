@@ -591,26 +591,27 @@ select:focus,input:focus{outline:none;border-color:var(--gold);background:#fff;b
   box-shadow:0 3px 8px rgba(255,158,199,0.25);
 }
 
-/* ── 三張迷你卡 ── */
-.fortune-mini-row{
-  display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;
-  padding:12px 16px 0;
+/* ── 快速導航 tab ── */
+.fortune-nav{
+  position:sticky;top:0;z-index:20;
+  display:flex;gap:0;padding:8px 16px;
+  background:rgba(255,255,255,0.92);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--border);
 }
-.fortune-mini-card{
-  padding:14px 10px;border-radius:16px;text-align:center;
-  background:#fff;border:1.5px solid var(--border);
-  cursor:pointer;transition:all 0.25s;
-  box-shadow:0 4px 12px rgba(255,158,199,0.08);
+.fortune-nav-btn{
+  flex:1;padding:10px 0;border:none;background:none;
+  font-family:var(--serif);font-size:14px;color:var(--text3);
+  cursor:pointer;position:relative;transition:color 0.2s;
+  letter-spacing:2px;
 }
-.fortune-mini-card:active{transform:scale(0.96)}
-.fortune-mini-card.fmc-active{
-  border-color:var(--gold);
-  background:linear-gradient(135deg,rgba(255,158,199,0.12),rgba(169,219,255,0.1));
-  box-shadow:0 6px 16px rgba(255,158,199,0.2);
+.fortune-nav-btn.active{color:var(--gold);font-weight:500}
+.fortune-nav-btn.active::after{
+  content:'';position:absolute;bottom:0;left:20%;right:20%;
+  height:2.5px;border-radius:2px;
+  background:linear-gradient(90deg,var(--gold),var(--teal));
 }
-.fmc-label{font-family:var(--serif);font-size:12px;color:var(--text2);letter-spacing:2px}
-.fmc-stars{font-size:16px;margin:6px 0 4px;letter-spacing:2px;filter:drop-shadow(0 1px 4px rgba(255,205,112,0.5))}
-.fmc-type{font-family:var(--mono);font-size:9px;color:var(--teal);letter-spacing:1px;font-weight:500}
+.fortune-section{padding:0 0 8px}
 
 /* ── 展開詳情 ── */
 .fortune-detail-card{margin:12px 16px 0 !important}
