@@ -538,6 +538,33 @@ function dimBar(label, baseScore, adjScore) {
   </div>`;
 }
 
+function renderFortuneCompact(item, titleStr) {
+  if (!item) return '';
+  const baseScores = STATE.reportData?.life_scores || {};
+  const dims = ['感情','事業','金錢','健康','人際','家庭'];
+  const barsHtml = dims.map(d =>
+    dimBar(d, baseScores[d], item.dim_scores?.[d])
+  ).join('');
+
+  const combosHtml = (item.new_combos || []).map(c =>
+    `<div class="liunian-combo-warning">
+      <strong>${c.friendly_name}</strong><span>${c.warning}</span>
+    </div>`).join('');
+
+  return `
+    <div class="card fortune-detail-card">
+      <div class="fd-header">
+        <span class="fd-title">${titleStr}</span>
+        <span class="fd-stars">${item.stars}</span>
+        <span class="fd-label">${item.friendly_label}</span>
+        ${dbg('干支:' + (item.gz || '') + ' 十神:' + (item.shishen || ''))}
+      </div>
+      <p class="fd-overall">${item.overall || ''}</p>
+      <div class="dim-bars">${barsHtml}</div>
+      ${combosHtml ? `<div class="liunian-combos">${combosHtml}</div>` : ''}
+    </div>`;
+}
+
 function renderFortuneDetail(item, titleStr, idSuffix) {
   if (!item) return '';
   const baseScores = STATE.reportData?.life_scores || {};
@@ -602,18 +629,22 @@ function renderFortunePage(data) {
       </div>`;
   }
 
-  // 2. 三區塊全部展開（日/月/年）
-  const sections = [
-    { id: 'fortune-sec-day', item: data.liuri, titleFn: d => `${d.year}/${String(d.month).padStart(2,'0')}/${String(d.day).padStart(2,'0')}`, suffix: 'day' },
-    { id: 'fortune-sec-month', item: data.liuyue, titleFn: m => `${m.year}/${String(m.month).padStart(2,'0')}`, suffix: 'month' },
-    { id: 'fortune-sec-year', item: data.liunian?.current, titleFn: y => String(y.year), suffix: 'year' },
-  ];
-  sections.forEach(s => {
-    const el = document.getElementById(s.id);
-    if (el && s.item) {
-      el.innerHTML = renderFortuneDetail(s.item, s.titleFn(s.item), s.suffix);
-    }
-  });
+  // 2. 日/月精簡卡、年完整卡
+  const dayEl = document.getElementById('fortune-sec-day');
+  if (dayEl && data.liuri) {
+    const d = data.liuri;
+    dayEl.innerHTML = renderFortuneCompact(d, `今日 · ${d.year}/${String(d.month).padStart(2,'0')}/${String(d.day).padStart(2,'0')}`);
+  }
+  const monthEl = document.getElementById('fortune-sec-month');
+  if (monthEl && data.liuyue) {
+    const m = data.liuyue;
+    monthEl.innerHTML = renderFortuneCompact(m, `本月 · ${m.year}/${String(m.month).padStart(2,'0')}`);
+  }
+  const yearEl = document.getElementById('fortune-sec-year');
+  if (yearEl && data.liunian?.current) {
+    const y = data.liunian.current;
+    yearEl.innerHTML = renderFortuneDetail(y, `今年 · ${y.year}`, 'year');
+  }
 
   // 3. 近 5 年時間軸
   const tlEl = document.getElementById('liunian-timeline');
