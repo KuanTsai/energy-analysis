@@ -33,9 +33,13 @@ function switchTab(id, el) {
   document.getElementById(currentPage).classList.remove('active');
   document.getElementById(id).classList.add('active');
   currentPage = id;
-  // 更新 nav active 狀態
-  el.closest('.bottom-nav').querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
-  el.classList.add('active');
+  // 更新所有頁面的 bottom-nav active 狀態
+  document.querySelectorAll('.bottom-nav').forEach(nav => {
+    nav.querySelectorAll('.nav-item').forEach(n => {
+      const target = n.getAttribute('onclick')?.match(/switchTab\('([^']+)'/)?.[1];
+      n.classList.toggle('active', target === id);
+    });
+  });
 }
 
 // ══════════════════════════════════════
@@ -523,7 +527,7 @@ function renderLiunianRadar(baseScores, yearScores, idSuffix) {
 // ══════════════════════════════════════
 // 運勢頁
 // ══════════════════════════════════════
-const DIM_ICONS = { '感情':'♡', '事業':'⚡', '金錢':'$', '健康':'✦', '人際':'☆', '家庭':'⌂' };
+const DIM_ICONS = { '感情':'♡', '事業':'◆', '金錢':'$', '健康':'✦', '人際':'☆', '家庭':'⌂' };
 
 function dimBar(label, baseScore, adjScore) {
   const delta = (adjScore || 0) - (baseScore || 50);
