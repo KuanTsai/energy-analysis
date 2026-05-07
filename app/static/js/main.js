@@ -529,12 +529,13 @@ function renderLiunianRadar(baseScores, yearScores, idSuffix) {
 // ══════════════════════════════════════
 const DIM_ICONS = { '感情':'♡', '事業':'◆', '金錢':'$', '健康':'✦', '人際':'☆', '家庭':'⌂' };
 
-function dimBar(label, baseScore, adjScore) {
+function dimBar(label, baseScore, adjScore, uncertain) {
   const delta = (adjScore || 0) - (baseScore || 50);
-  const arrow = delta > 3 ? '↑' : delta < -3 ? '↓' : '';
+  const arrow = uncertain ? '' : (delta > 3 ? '↑' : delta < -3 ? '↓' : '');
   const color = delta > 3 ? '#79dfa9' : delta < -3 ? '#ff8a7a' : 'var(--text3)';
   const pct = Math.max(8, Math.min(95, adjScore || 50));
-  return `<div class="dim-bar-row">
+  const cls = uncertain ? ' dim-bar-uncertain' : '';
+  return `<div class="dim-bar-row${cls}">
     <span class="dim-bar-icon">${DIM_ICONS[label] || '·'}</span>
     <span class="dim-bar-label">${label}</span>
     <div class="dim-bar-track"><div class="dim-bar-fill" style="width:${pct}%"></div></div>
@@ -542,12 +543,13 @@ function dimBar(label, baseScore, adjScore) {
   </div>`;
 }
 
-function renderFortuneCompact(item, titleStr) {
+function renderFortuneCompact(item, titleStr, uncertainDims, baseScoresOverride) {
   if (!item) return '';
-  const baseScores = STATE.reportData?.life_scores || {};
+  uncertainDims = uncertainDims || [];
+  const baseScores = baseScoresOverride || STATE.reportData?.life_scores || {};
   const dims = ['感情','事業','金錢','健康','人際','家庭'];
   const barsHtml = dims.map(d =>
-    dimBar(d, baseScores[d], item.dim_scores?.[d])
+    dimBar(d, baseScores[d], item.dim_scores?.[d], uncertainDims.includes(d))
   ).join('');
 
   const combosHtml = (item.new_combos || []).map(c =>
@@ -829,11 +831,12 @@ function renderPeopleList() {
   `).join('');
 }
 
-function viewPerson(idx) {
+async function viewPerson(idx) {
   const list = loadPeople();
   const p = list[idx];
   if (!p || !p.result) return;
   renderRelationship(p.result, p.name, p.scene);
+  await loadPersonFortune(p);
 }
 
 // ── 分析 ──
@@ -847,6 +850,7 @@ async function doRelationship() {
   const year = parseInt(document.getElementById('inp-other-year').value);
   const month = parseInt(document.getElementById('inp-other-month').value);
   const day = parseInt(document.getElementById('inp-other-day').value);
+  const otherShichen = document.getElementById('inp-other-hour').value || null;
   const scene = STATE.scene;
 
   const resultEl = document.getElementById('people-result');
@@ -875,19 +879,23 @@ async function doRelationship() {
     const relJson = await relRes.json();
     if (!relJson.success) throw new Error(relJson.error);
 
-    addPerson({
+    const personData = {
       name: otherName,
       birthday: `${year}/${String(month).padStart(2,'0')}/${String(day).padStart(2,'0')}`,
+      shichen: otherShichen,
       scene,
       heLabel: relJson.data.he_to_me?.label || '',
       result: relJson.data,
-    });
+    };
+    addPerson(personData);
 
     renderRelationship(relJson.data, otherName, scene);
+    await loadPersonFortune(personData);
 
     // 收合表單、清空輸入
     document.getElementById('people-form-wrap').classList.add('people-form-collapsed');
     document.getElementById('inp-other-name').value = '';
+    document.getElementById('inp-other-hour').value = '';
   } catch (e) {
     resultEl.innerHTML = `<div style="text-align:center;padding:30px;color:var(--coral);font-size:13px">分析失敗：${e.message}</div>`;
   }
@@ -926,7 +934,46 @@ function renderRelationship(data, otherName, scene) {
         '十神:' + (he.shishen || '?') + ' ← get_shishen(' + myDs + ',' + otDs + ')')}
       ${card(`你在${otherName}眼中`, me.label, me.core, me.desc, '#6cc1ff',
         '十神:' + (me.shishen || '?') + ' ← get_shishen(' + otDs + ',' + myDs + ')')}
+      <div id="person-fortune"></div>
     </div>`;
+}
+
+async function loadPersonFortune(person) {
+  const el = document.getElementById('person-fortune');
+  if (!el) return;
+  el.innerHTML = '<div style="text-align:center;padding:20px;color:var(--text2);font-size:13px">載入運勢中...</div>';
+
+  try {
+    const [year, month, day] = person.birthday.split('/').map(Number);
+    const shichen = person.shichen || '午';
+    const hasShichen = !!person.shichen;
+
+    const res = await fetch('/api/report', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ year, month, day, shichen, gender: '男', name: person.name }),
+    });
+    const json = await res.json();
+    if (!json.success) throw new Error(json.error);
+
+    const data = json.data;
+    const uncertainDims = hasShichen ? [] : ['人際', '事業'];
+    const baseScores = data.life_scores;
+    const d = data.liuri;
+    const m = data.liuyue;
+    const y = data.liunian?.current;
+
+    let html = `<div class="person-fortune-wrap">
+      <p class="pf-title">${person.name}的運勢</p>`;
+    if (!hasShichen) html += '<p class="pf-note">未提供時辰，人際與事業面向僅供參考</p>';
+    if (d) html += renderFortuneCompact(d, '今日', uncertainDims, baseScores);
+    if (m) html += renderFortuneCompact(m, '本月', uncertainDims, baseScores);
+    if (y) html += renderFortuneCompact(y, '今年', uncertainDims, baseScores);
+    html += '</div>';
+    el.innerHTML = html;
+  } catch (e) {
+    el.innerHTML = '<div style="text-align:center;padding:20px;color:var(--coral);font-size:13px">運勢載入失敗</div>';
+  }
 }
 
 // ══════════════════════════════════════
